@@ -1,0 +1,54 @@
+{
+  "_help": "Each entry is one website you designed and built. It gets its own page at /website?p=<slug>. Put its files (screenshots, Figma exports, PDFs) in websites/<slug>/. Set published to true to show it on the home page; while false the page still opens from its direct link so you can check it first. Leave any field empty and that block hides itself.",
+  "sites": [
+    {
+      "slug": "client-site",
+      "published": false,
+      "name": "Client website",
+      "client": "Client name",
+      "year": "2026",
+      "tagline": "One line on what the site does and who it is for.",
+      "summary": "Two or three sentences: the brief, what you designed, what you built, and what changed for the client after launch.",
+      "role": "Brand research, UX, UI design in Figma, front-end build, launch",
+      "timeline": "6 weeks",
+      "stack": ["Figma", "HTML / CSS / JS", "Vercel"],
+      "liveUrl": "",
+      "cover": "",
+
+      "figma": [
+        { "label": "Final UI", "url": "", "note": "Desktop and mobile screens, as handed off." },
+        { "label": "Wireframes", "url": "", "note": "Low-fidelity layout before visual design." },
+        { "label": "Design system", "url": "", "note": "Colours, type scale and components." },
+        { "label": "Prototype", "url": "", "note": "Clickable flow, press R in the embed to restart." }
+      ],
+
+      "compare": [
+        { "label": "Home · hero", "design": "", "live": "" }
+      ],
+
+      "process": [
+        { "date": "Week 1", "title": "Brief and research", "text": "Client call, competitor audit, sitemap.", "image": "" },
+        { "date": "Week 2", "title": "Wireframes", "text": "Low-fidelity layouts for every page, signed off by the client.", "image": "" },
+        { "date": "Week 3–4", "title": "Visual design", "text": "Style guide, components, desktop and mobile screens in Figma.", "image": "" },
+        { "date": "Week 5", "title": "Build", "text": "Hand-coded from the Figma file, responsive and tested on real phones.", "image": "" },
+        { "date": "Week 6", "title": "Launch", "text": "Domain, hosting, analytics and handover.", "image": "" }
+      ],
+
+      "proof": [
+        { "kind": "figma-history", "title": "Figma version history", "note": "Screenshot of File → Show version history, with my name and dates on every version.", "file": "" },
+        { "kind": "figma-owner", "title": "Figma file owner", "note": "Share dialog showing I own the file and the client was invited.", "file": "" },
+        { "kind": "commits", "title": "Code commit history", "note": "Git log or GitHub commits from the first commit to launch.", "file": "", "url": "" },
+        { "kind": "sketch", "title": "Early sketches", "note": "Paper or first-draft layouts before Figma.", "file": "" },
+        { "kind": "chat", "title": "Brief and sign-off", "note": "Client brief or approval message (hide phone numbers and prices).", "file": "" },
+        { "kind": "invoice", "title": "Invoice (redacted)", "note": "Amounts blurred, my name and the client name visible.", "file": "" }
+      ],
+
+      "files": [
+        { "label": "Full Figma file (.fig)", "file": "" },
+        { "label": "Style guide (PDF)", "file": "" }
+      ],
+
+      "testimonial": { "quote": "", "name": "", "title": "" }
+    }
+  ]
+}
