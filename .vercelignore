@@ -1,0 +1,5 @@
+# Local-only helpers: not part of the live site
+START-LOCALHOST.bat
+serve.ps1
+cloudflare-worker.js
+.claude/
