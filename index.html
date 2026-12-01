@@ -255,6 +255,19 @@ html.is-loading .loader{display:block}
 .pack-art{margin:0;background:var(--tone);border-radius:var(--r-card);padding:clamp(14px,2vw,24px);display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-width:0}
 .pack-art img{width:100%;height:auto;border-radius:4px;box-shadow:0 22px 36px -26px rgba(0,0,0,.45)}
 .pack-art.lid img{border-radius:50%;width:min(100%,260px);margin:auto}
+/* websites: case-study cards from data/websites.json (published entries only) */
+.sites{padding-block:clamp(40px,7vw,100px)}
+.site-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;margin-top:clamp(28px,4vw,44px)}
+.site-card{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-card);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;text-decoration:none;color:inherit;transition:box-shadow .4s}
+.site-card:hover{box-shadow:var(--lift)}
+.site-shot{aspect-ratio:16/10;background:var(--tone);overflow:hidden}
+.site-shot img{width:100%;height:100%;object-fit:cover;object-position:top;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.site-card:hover .site-shot img{transform:scale(1.03)}
+.site-body{padding:18px 20px 20px;display:grid;gap:8px}
+.site-body h3{font-size:1.5rem;letter-spacing:-.04em}
+.site-body p{color:var(--muted);font-size:.92rem}
+.site-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.site-tags span{padding:.4em .7em;border-radius:999px;background:var(--tone);font:400 .66rem/1 var(--f-mono);letter-spacing:.06em}
 .pack-art figcaption{display:flex;justify-content:space-between;gap:10px;font:400 .66rem/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 @media (max-width:900px){.pack-feature{grid-template-columns:1fr}.pack-stage{min-height:0;aspect-ratio:1/1}}
 @media (max-width:640px){.pack-flat{grid-template-columns:1fr}.pack-stage{aspect-ratio:4/5}}
@@ -530,7 +543,7 @@ footer{padding-block:28px 40px}
     <span class="status"><i aria-hidden="true"></i>Available for work</span>
     <nav class="nav-links" aria-label="Sections" id="nav-links">
       <span class="nav-ind" aria-hidden="true"></span>
-      <a href="#packaging">Packaging</a><a href="#work">Work</a><a href="#services">Services</a><a href="#about">About</a><a href="#journey">Journey</a><a href="#contact">Contact</a>
+      <a href="#packaging">Packaging</a><a href="#websites" hidden data-sites-link>Websites</a><a href="#work">Work</a><a href="#services">Services</a><a href="#about">About</a><a href="#journey">Journey</a><a href="#contact">Contact</a>
     </nav>
     <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch colour theme" title="Switch colour theme">
       <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>
@@ -625,6 +638,18 @@ footer{padding-block:28px 40px}
         <figcaption><span>Lid print</span><span>Ø 107 mm</span></figcaption>
       </figure>
     </div>
+  </section>
+
+  <section class="sites wrap" id="websites" hidden>
+    <div class="work-head">
+      <div>
+        <p class="eyebrow">Web design · Figma to live site</p>
+        <h2 data-reveal style="font-size:clamp(2.4rem,6vw,5rem);letter-spacing:-.03em">Websites</h2>
+        <p data-reveal>Sites I designed in Figma and built from scratch. Each one opens with the Figma file, the process and proof of the work.</p>
+      </div>
+      <span class="count" id="sites-count"></span>
+    </div>
+    <div class="site-list" id="site-list"></div>
   </section>
 
   <section class="reel" aria-label="How I work">
@@ -754,6 +779,29 @@ footer{padding-block:28px 40px}
 
 <script type="application/json" id="fallback">{"content": {"nav": {"brand": "Anmol Chandiok", "cta": "Let's talk"}, "hero": {"intro": "Motion designer, video editor and packaging designer in Delhi NCR. I cut reels, animate brands and design labels and packs that sell on the shelf."}, "work": {"note": "Landscape films and vertical reels, picked from recent projects."}, "vision": {"lines": "Cut with purpose.\nAnimate with intent.\nScript the hook.\nBuild the tools.\nDeliver every frame."}, "services": {"statement": "Edits that hold attention, motion that explains, and packaging that sells on the shelf.", "note": "Open a category to watch the work. Most projects are short-form: property, brand and social video.", "item1Name": "Motion design", "item1Desc": "Animated explainers, kinetic type and brand motion, built in After Effects.", "item2Name": "Storytelling", "item2Desc": "Story-first edits for property, brands and people, finished with sound and colour.", "item3Name": "Short-form reels", "item3Desc": "Hook-to-CTA reels for Instagram and YouTube Shorts, cut in 30 to 45 seconds.", "item4Name": "After Effects tools", "item4Desc": "ScriptUI panels and scripts, like Stash and A Click, that take the repetitive clicks out of animation.", "item5Name": "Packaging design", "item5Desc": "Labels, lids and print-ready packaging artwork, fitted to the dieline and shown as a 3D mockup."}, "clients": {"list": "Square Foot Story, Stained Glass House, SKA Group"}, "contact": {"headline": "Let's talk", "email": "anmol.chandiok9@gmail.com", "phone": "+91 81302 59174"}, "footer": {"note": "© 2026 Anmol Chandiok"}}, "videos": {"updated": "2026-09-27T17:02:34.571Z", "videos": [{"type": "youtube", "id": "HFCOP3gnXBU", "title": "Motion Design Test Edit for  @somratdutta  | After Effects | by Anmol Chandiok", "client": "Anmol", "category": "Motion design", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "https://drive.google.com/drive/folders/1w3-Ku15DLkqjoHsoY_QTXHDkl6LJVkO5?usp=drive_link", "aspect": "16:9", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": true, "hidden": false}, {"type": "youtube", "id": "RkdxejBvoPY", "title": "SKA Group  Can Early Delivery Become a Real Estate Track Record", "client": "Anmol", "category": "Storytelling", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "16:9", "duration": "4:27", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "-kv-pQQVBXg", "title": "Ghaziabad’s Next Real Estate Hotspot? RNE vs Wave City vs Siddharth Vihar", "client": "Anmol", "category": "Storytelling", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "D7DKrBgwamE", "title": "Yaas Media Breakdown", "client": "Anmol", "category": "Motion design", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "16:9", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": true, "hidden": false}, {"type": "youtube", "id": "tGgPQV6jet8", "title": "Stained Glass House (Shot & Edited)", "client": "Anmol", "category": "Storytelling", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": true, "hidden": false}, {"type": "youtube", "id": "rS8y_pvfJsA", "title": "Rethinking the future (AI Generated Clips & Audio)", "client": "Anmol", "category": "Motion design", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "cUUus-9DAx4", "title": "Square Foot Story (Shot & Edit)", "client": "Anmol", "category": "Storytelling", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "Rw6tX3h8tYU", "title": "Covered Navbharat Nivas on behalf of Squares Foot Story (Shot & Edited )", "client": "Anmol", "category": "Short-form reels", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "zyQAIvDuaZs", "title": "Covered Stained Glass House on behalf of Square Foot Story (Scripted, Shot & Edited)", "client": "Anmol", "category": "Short-form reels", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "0uaKJ1pl184", "title": "Covered Home Store on behalf of Square Foot Story (Shot & Edit)", "client": "Anmol", "category": "Short-form reels", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "8QQtYfzaB7o", "title": "Rethinking the Future (AI Generated Clips & Audio)", "client": "Anmol", "category": "Motion design", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "MxeZFr-wmUk", "title": "Covered Stained Glass House on behalf of Square Foot Story", "client": "Anmol", "category": "Short-form reels", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "l-5I9RVT80M", "title": "Covered Look Book.Co on behalf of Square Foot Story", "client": "Anmol", "category": "Short-form reels", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}, {"type": "youtube", "id": "5YaRsU4jO7k", "title": "SaaS Product Launch for Square Foot Stores ", "client": "Anmol", "category": "Motion design", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "16:9", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": true, "hidden": false}, {"type": "youtube", "id": "H1ScSGMbUx0", "title": "Rethinking the future (AI Generated Clips & Audio)", "client": "Anmol", "category": "Motion design", "year": "2026", "description": "", "instagramUrl": "", "projectFile": "", "aspect": "9:16", "duration": "", "poster": "", "preview": "", "previewMode": "youtube", "start": 0, "featured": false, "hidden": false}]}, "social": {"instagram": "", "youtube": "", "linkedin": "", "behance": "https://www.behance.net/anmolchandiok"}, "profile": {"image": "media/profile-1784040982966.jpg"}, "resume": {"file": "media/resume-1785675779064.pdf"}}</script>
 
+<script>
+/* Websites section: cards for published entries in data/websites.json. Hidden when there are none. */
+(function(){
+  var list = document.getElementById("site-list"); if (!list) return;
+  function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function src(slug, p){ return !p ? "" : (/^(https?:)?\/\//.test(p) || p.charAt(0) === "/") ? p : "websites/" + slug + "/" + p; }
+  fetch("data/websites.json", { cache: "no-cache" }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+    var sites = ((d && d.sites) || []).filter(function(x){ return x.published; });
+    if (!sites.length) return;
+    list.innerHTML = sites.map(function(x){
+      return '<a class="site-card" href="website?p=' + encodeURIComponent(x.slug) + '">' +
+        '<div class="site-shot">' + (x.cover ? '<img src="' + esc(src(x.slug, x.cover)) + '" alt="" loading="lazy">' : '') + '</div>' +
+        '<div class="site-body"><p class="eyebrow">' + esc(x.client) + (x.year ? ' · <b>' + esc(x.year) + '</b>' : '') + '</p><h3>' + esc(x.name) + '</h3>' +
+        (x.tagline ? '<p>' + esc(x.tagline) + '</p>' : '') +
+        '<div class="site-tags"><span>Figma file</span><span>Built from scratch</span>' + (x.liveUrl ? '<span>Live</span>' : '') + '</div></div></a>';
+    }).join("");
+    document.getElementById("sites-count").textContent = (sites.length < 10 ? "0" : "") + sites.length + (sites.length === 1 ? " site" : " sites");
+    document.getElementById("websites").hidden = false;
+    document.querySelectorAll("[data-sites-link]").forEach(function(a){ a.hidden = false; });
+    if (window.ScrollTrigger) setTimeout(function(){ ScrollTrigger.refresh(); }, 50);
+  }).catch(function(){});
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
