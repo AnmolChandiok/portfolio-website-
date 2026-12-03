@@ -51,6 +51,10 @@ while ($listener.IsListening) {
         $file = Join-Path $file 'index.html'
       }
     }
+    elseif (-not (Test-Path -LiteralPath $file) -and (Test-Path -LiteralPath ($file + '.html') -PathType Leaf)) {
+      # clean URLs, same as Vercel: /website serves website.html
+      $file = $file + '.html'
+    }
 
     if ($res.StatusCode -eq 200) {
       if (Test-Path -LiteralPath $file -PathType Leaf) {
