@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bloom Bakery — sample site</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=DM+Sans:wght@400;500&display=swap">
+<style>
+/* SAMPLE ONLY: a stand-in client site used to demo the portfolio's website case-study page. */
+:root{--cream:#fbf5ec;--ink:#2b1d14;--rose:#d9786a;--sage:#8aa58a;--muted:#7d6b5d}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif}
+a{color:inherit}img{display:block;max-width:100%}
+header{display:flex;align-items:center;gap:24px;padding:22px 6vw}
+.logo{font-family:Fraunces,serif;font-weight:600;font-size:1.5rem;letter-spacing:-.02em}.logo span{color:var(--rose)}
+nav{margin-left:auto;display:flex;gap:26px;font-size:.95rem}nav a{text-decoration:none;color:var(--muted)}
+.cta{background:var(--ink);color:var(--cream);padding:.8em 1.3em;border-radius:999px;text-decoration:none;font-weight:500;font-size:.92rem}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:5vw;align-items:center;padding:4vw 6vw 6vw}
+.eyebrow{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--rose);font-weight:500}
+h1{font-family:Fraunces,serif;font-weight:400;font-size:clamp(2.6rem,6vw,5rem);line-height:1;letter-spacing:-.03em;margin:.3em 0 .35em}
+h1 em{color:var(--rose)}
+.hero p{color:var(--muted);font-size:1.1rem;line-height:1.6;max-width:36ch}
+.btns{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}.ghost{border:1.5px solid var(--ink);padding:.75em 1.3em;border-radius:999px;text-decoration:none;font-weight:500;font-size:.92rem}
+.art{position:relative;aspect-ratio:1/1.05;border-radius:46% 46% 24px 24px;background:radial-gradient(circle at 50% 38%,#f3c9a8 0 26%,transparent 27%),radial-gradient(circle at 34% 60%,#e8a77f 0 17%,transparent 18%),radial-gradient(circle at 66% 62%,#c98a5e 0 15%,transparent 16%),linear-gradient(160deg,#f6dcc7,#efc3a8);overflow:hidden}
+.art::after{content:"Fresh from 6 am";position:absolute;left:18px;bottom:18px;background:var(--cream);padding:.6em 1em;border-radius:999px;font-size:.85rem;font-weight:500}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:0 6vw 6vw}
+.card{background:#fff;border-radius:18px;padding:22px;box-shadow:0 10px 30px -20px rgba(43,29,20,.4)}
+.card i{display:block;height:150px;border-radius:12px;margin-bottom:16px}
+.card h3{font-family:Fraunces,serif;font-weight:400;font-size:1.4rem;margin:0 0 4px}.card p{margin:0;color:var(--muted);font-size:.92rem}
+.c1 i{background:linear-gradient(135deg,#f2c6a0,#d9935f)}.c2 i{background:linear-gradient(135deg,#f5d6d0,#d9786a)}.c3 i{background:linear-gradient(135deg,#dfe8d8,#8aa58a)}
+footer{padding:30px 6vw;border-top:1px solid #eadfcf;color:var(--muted);font-size:.85rem}
+/* ?design shows the Figma version (slightly earlier copy); ?wire shows grey boxes */
+.design h1 em{color:#c45c4e}.design .cta{background:var(--rose)}
+.wire *{color:transparent!important;border-color:#bbb!important}
+.wire .logo,.wire nav a,.wire h1,.wire .hero p,.wire .eyebrow,.wire .card h3,.wire .card p,.wire footer{background:#d6d6d6;border-radius:4px}
+.wire .art,.wire .card i,.wire .cta,.wire .ghost{background:#c8c8c8!important;box-shadow:none}.wire .art::after{background:#e9e9e9}
+.wire,.wire .card{background:#f3f3f3!important}
+@media (max-width:760px){nav{display:none}.hero{grid-template-columns:1fr}.strip{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<script>var m=location.search.match(/(design|wire)/);if(m)document.body.classList.add(m[1]);</script>
+<header><div class="logo">Bloom<span>.</span></div><nav><a href="#">Menu</a><a href="#">Cakes to order</a><a href="#">Visit us</a></nav><a class="cta" href="#">Order online</a></header>
+<section class="hero">
+  <div>
+    <p class="eyebrow">Neighbourhood bakery · since 2019</p>
+    <h1>Baked slow, <em>shared warm.</em></h1>
+    <p>Sourdough, laminated pastries and celebration cakes, made by hand every morning in Gurugram.</p>
+    <div class="btns"><a class="cta" href="#">Order for pickup</a><a class="ghost" href="#">See today's bakes</a></div>
+  </div>
+  <div class="art" role="img" aria-label="Illustration of pastries"></div>
+</section>
+<section class="strip">
+  <div class="card c1"><i></i><h3>Sourdough</h3><p>48-hour ferment, baked at dawn.</p></div>
+  <div class="card c2"><i></i><h3>Celebration cakes</h3><p>Order 3 days ahead, delivered fresh.</p></div>
+  <div class="card c3"><i></i><h3>Café</h3><p>Coffee, croissants and a sunny corner.</p></div>
+</section>
+<footer>Sample site made to demo a portfolio case study. Bloom Bakery is fictional.</footer>
+</body>
+</html>
