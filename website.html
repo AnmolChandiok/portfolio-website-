@@ -248,7 +248,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     document.title = s.name + " — website case study · Anmol Chandiok";
     var html = "";
 
-    if (draft) html += '<div class="draft"><div class="wrap"><b>Draft preview.</b> Only people with this link can see this page. Dashed boxes show where each file goes. Fill in <code>data/websites.json</code>, then set <code>"published": true</code> to put it on the home page.</div></div>';
+    if (draft) html += '<div class="draft"><div class="wrap"><b>Draft preview.</b> Only people with this link can see this page. Dashed boxes show where each file goes. Fill it in from <code>admin</code> → <b>Websites</b>, then tick <i>Show on the home page</i>.</div></div>';
 
     /* hero */
     var facts = [["Client", s.client], ["Year", s.year], ["Role", s.role], ["Timeline", s.timeline]].filter(function(f){ return has(f[1]); });
@@ -286,7 +286,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
           ? '<div class="frame"><div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="addr">' + esc(s.liveUrl.replace(/^https?:\/\//, "")) + '</span><a href="' + esc(s.liveUrl) + '" target="_blank" rel="noopener">Open ↗</a></div>' +
             '<div class="viewport" id="vp"><iframe src="' + esc(s.liveUrl) + '" title="' + esc(s.name) + ' live website" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>' +
             '<p class="figma-note">If the preview stays blank, the site blocks embedding. <a href="' + esc(s.liveUrl) + '" target="_blank" rel="noopener">Open it in a new tab</a>.</p>'
-          : slot("Live website", 'Put the address in <code>liveUrl</code>, e.g. <code>https://clientsite.com</code>'));
+          : slot("Live website", 'Add the live website address in admin → Websites.'));
       html += '</section>';
     }
 
@@ -295,7 +295,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     if (cmps.length) {
       html += '<section class="blk wrap"><div class="blk-head"><div><p class="eyebrow"><span class="num">04</span> · Design vs build</p><h2>Figma frame, then the live page</h2></div><p>Drag the handle. Left is the Figma export, right is a screenshot of the live site.</p></div><div class="cmp-list">' +
         cmps.map(function(c){
-          if (!(has(c.design) && has(c.live))) return slot(c.label || "Comparison", 'Export the Figma frame as PNG and screenshot the same page live. Put both in <code>websites/' + esc(slug) + '/</code> and set <code>design</code> and <code>live</code>.');
+          if (!(has(c.design) && has(c.live))) return slot(c.label || "Comparison", 'Export the Figma frame as PNG and screenshot the same page live. Upload both in admin → Websites → Design vs build.');
           return '<figure style="margin:0"><div class="cmp" style="--x:50%"><img src="' + esc(file(c.live)) + '" alt="' + esc(c.label) + ', live site" loading="lazy">' +
             '<div class="top"><img src="' + esc(file(c.design)) + '" alt="' + esc(c.label) + ', Figma design" loading="lazy"></div><span class="handle"></span>' +
             '<span class="lbl l">Figma</span><span class="lbl r">Live</span><input type="range" min="0" max="100" value="50" aria-label="Compare design and live site"></div>' +
@@ -322,7 +322,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
           var src = file(p.file), link = has(p.url) ? p.url : src;
           var media = isImg(src) ? '<img src="' + esc(src) + '" alt="' + esc(p.title) + '" loading="lazy">' : icon(p.kind);
           var body = '<div class="media">' + media + '</div><div class="body"><h3>' + esc(p.title) + '</h3>' + (has(p.note) ? '<p>' + esc(p.note) + '</p>' : "");
-          if (!link) return '<div class="card empty">' + body + '<span class="open">Add a file → <code>websites/' + esc(slug) + '/</code></span></div></div>';
+          if (!link) return '<div class="card empty">' + body + '<span class="open">Upload it in admin → Websites</span></div></div>';
           if (isImg(src) && !has(p.url)) return '<button class="card" type="button" data-zoom="' + esc(p.title) + '" data-src="' + esc(src) + '">' + body + '<span class="open">View full size</span></div></button>';
           return '<a class="card" href="' + esc(link) + '" target="_blank" rel="noopener">' + body + '<span class="open">Open ↗</span></div></a>';
         }).join("") + '</div></section>';
@@ -362,7 +362,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       pane.innerHTML = has(f.url)
         ? '<div class="frame"><div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="addr">Figma · ' + esc(f.label) + '</span><a href="' + esc(f.url) + '" target="_blank" rel="noopener">Open in Figma ↗</a></div>' +
           '<div class="viewport"><iframe src="' + esc(figmaEmbed(f.url)) + '" title="' + esc(f.label) + ' in Figma" allowfullscreen loading="lazy"></iframe></div></div>' + (has(f.note) ? '<p class="figma-note">' + esc(f.note) + '</p>' : "")
-        : slot(f.label, (has(f.note) ? esc(f.note) + '<br><br>' : "") + 'In Figma: <code>Share → Copy link</code>, set link access to <i>Anyone with the link can view</i>, paste it as this entry\'s <code>url</code>.');
+        : slot(f.label, (has(f.note) ? esc(f.note) + '<br><br>' : "") + 'In Figma: <code>Share → Copy link</code>, set link access to <i>Anyone with the link can view</i>, paste it in admin → Websites → Figma.');
     }
     showFig(0);
     var ft = document.getElementById("fig-tabs");
