@@ -1,4 +1,39 @@
 {
   "_help": "Edited from admin.html → Websites. Each entry is one client website with its own page at /website?p=<slug>. Files live in websites/<slug>/.",
-  "sites": []
+  "sites": [
+    {
+      "slug": "sample-bloom-bakery",
+      "published": true,
+      "name": "SAMPLE · Bloom Bakery website",
+      "client": "Bloom Bakery (fictional sample)",
+      "year": "2026",
+      "tagline": "A warm, order-first website for a neighbourhood bakery. Sample entry to review the layout, delete before going live.",
+      "summary": "Bloom sold through Instagram DMs and missed orders every weekend. I designed a site in Figma around one job, ordering for pickup, and built it from scratch: menu, cake orders that land on WhatsApp, and a mobile layout tested on real phones. Weekend orders now come in through the site.",
+      "role": "Brand research, UX, UI design in Figma, front-end build, launch",
+      "timeline": "4 weeks",
+      "stack": ["Figma", "HTML / CSS / JS", "Vercel", "WhatsApp ordering"],
+      "liveUrl": "/websites/sample-bloom-bakery/live/",
+      "cover": "/websites/sample-bloom-bakery/cover.jpg",
+      "figma": [
+        { "label": "Example Figma file", "url": "https://www.figma.com/community/file/1035203688168086460/material-3-design-kit", "note": "Sample: Google's public Material 3 kit, used only to show how the embed works. Your own file goes here." }
+      ],
+      "compare": [
+        { "label": "Home page · hero", "design": "/websites/sample-bloom-bakery/figma-home.jpg", "live": "/websites/sample-bloom-bakery/live-home.jpg" }
+      ],
+      "process": [
+        { "date": "Week 1", "title": "Brief and research", "text": "Call with the owners, looked at how customers ordered, mapped the sitemap.", "image": "" },
+        { "date": "Week 1", "title": "Wireframes", "text": "Grey-box layouts for home, menu and cake orders, signed off on a call.", "image": "/websites/sample-bloom-bakery/wireframe-home.jpg" },
+        { "date": "Week 2", "title": "Visual design", "text": "Warm palette, serif headings, desktop and mobile screens in Figma.", "image": "/websites/sample-bloom-bakery/figma-home.jpg" },
+        { "date": "Week 3", "title": "Build", "text": "Built from the Figma file, responsive, orders routed to WhatsApp.", "image": "" },
+        { "date": "Week 4", "title": "Launch", "text": "Domain, hosting on Vercel, analytics and a handover call.", "image": "/websites/sample-bloom-bakery/live-home.jpg" }
+      ],
+      "proof": [
+        { "kind": "figma-history", "title": "Figma version history", "note": "Every version from file creation to handoff, under my name.", "file": "/websites/sample-bloom-bakery/proof-history.png", "url": "" },
+        { "kind": "figma-owner", "title": "Figma file owner", "note": "I own the file; the client was invited to view.", "file": "/websites/sample-bloom-bakery/proof-owner.png", "url": "" },
+        { "kind": "commits", "title": "Code commit history", "note": "From the first commit to launch.", "file": "/websites/sample-bloom-bakery/proof-commits.png", "url": "" }
+      ],
+      "files": [],
+      "testimonial": { "quote": "Weekend orders used to get lost in our DMs. Now they just arrive.", "name": "Sample client", "title": "Owner, Bloom Bakery (fictional)" }
+    }
+  ]
 }

@@ -2251,7 +2251,7 @@
     for (var i = 0; i < sites.length; i++) {
       if (!sites[i].name.trim()) { siteSel = i; renderSites(); sStatus('Every website needs a name.', 'err'); return; }
       if (!sites[i].slug) sites[i].slug = uniqueSlug(slugify(sites[i].name), i);
-      if (sites[i].liveUrl && !/^https?:\/\//i.test(sites[i].liveUrl)) sites[i].liveUrl = 'https://' + sites[i].liveUrl.trim();
+      if (sites[i].liveUrl && !/^(https?:\/\/|\/)/i.test(sites[i].liveUrl)) sites[i].liveUrl = 'https://' + sites[i].liveUrl.trim();
     }
     var btn = $('#sitesSave'); btn.disabled = true;
     try {

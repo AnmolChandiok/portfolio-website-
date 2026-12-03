@@ -209,7 +209,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   /* files are written relative to websites/<slug>/ unless they are full URLs or start with "/" */
   function file(p){ if (!has(p)) return ""; if (/^(https?:)?\/\//.test(p) || p.charAt(0) === "/") return p; return "/websites/" + slug + "/" + p; }
   function isImg(p){ return /\.(jpe?g|png|webp|gif|avif|svg)(\?|$)/i.test(p || ""); }
-  function host(u){ try { return new URL(u).host.replace(/^www\./, ""); } catch (e) { return u; } }
+  function host(u){ try { return new URL(u, location.href).host.replace(/^www\./, ""); } catch (e) { return u; } }
   function figmaEmbed(u){
     if (/figma\.com\/embed|embed\.figma\.com/.test(u)) return u;
     return "https://www.figma.com/embed?embed_host=share&url=" + encodeURIComponent(u);
