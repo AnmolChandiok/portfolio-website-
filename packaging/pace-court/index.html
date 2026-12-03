@@ -86,10 +86,10 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.02).texture;
 
 const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
-camera.position.set(0, 5.6 + 40*Math.sin(0.22), 40*Math.cos(0.22));
+camera.position.set(0, 6.6 + 44*Math.sin(0.22), 44*Math.cos(0.22));
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 5.6, 0);
+controls.target.set(0, 6.6, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
@@ -106,7 +106,7 @@ const key = new THREE.DirectionalLight(0xffffff, 1.6);
 key.position.set(2, 30, 7);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-Object.assign(key.shadow.camera, { left:-12, right:12, top:16, bottom:-6, near:1, far:70 });
+Object.assign(key.shadow.camera, { left:-12, right:12, top:18, bottom:-6, near:1, far:70 });
 key.shadow.radius = 14; key.shadow.blurSamples = 24;
 scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, 0.8);
@@ -130,7 +130,7 @@ let pending = 2;
 function onAssetLoaded(){ if(--pending === 0){ const l=document.getElementById('loader'); l.style.opacity=0; setTimeout(()=>l.remove(),700); intro.start = performance.now(); } }
 
 const plastic = new THREE.MeshPhysicalMaterial({
-  color:0xf7f7f6, roughness:0.2, metalness:0, clearcoat:1.0, clearcoatRoughness:0.08, envMapIntensity:1.3, side:THREE.DoubleSide
+  color:0xf4f4f1, roughness:0.26, metalness:0, clearcoat:1.0, clearcoatRoughness:0.08, envMapIntensity:1.3, side:THREE.DoubleSide
 });
 const labelMat = new THREE.MeshPhysicalMaterial({
   map:tex(LABEL_SRC), roughness:0.34, clearcoat:0.6, clearcoatRoughness:0.15, envMapIntensity:1.1
@@ -147,23 +147,27 @@ const V = (x,y) => new THREE.Vector2(x,y);
 // quarter/partial arc helper for smooth rounded edges (angles in degrees)
 const arc = (cx,cy,r,a0,a1,n=8) => Array.from({length:n+1},(_,i)=>{const t=(a0+(a1-a0)*i/n)*Math.PI/180; return V(cx+r*Math.cos(t), cy+r*Math.sin(t));});
 
-// Proportions measured from the reference renders (units ≈ 1 cm)
-const R0 = 4.38, R1 = 5.35, Y0 = 0.18, Y1 = 8.9;
+// Paint-pail proportions (units ≈ 1 cm): tall tapered body, stacking rings, deep lid, wire handle
+const R0 = 4.35, R1 = 4.8, Y0 = 0.62, Y1 = 10.4;
 const rAt = y => R0 + (R1 - R0) * (y - Y0) / (Y1 - Y0);
 
-// Body: rounded foot, straight tapered wall, chunky container ring, hollow inside
+// Body: rounded foot band, tapered wall, two stacking rings and the rim, hollow inside
 const bodyPts = [
-  V(0.001,0), V(4.16,0), ...arc(4.16,0.2,0.2,-90,0,6).slice(1), V(R0,Y0+0.05),
-  V(R1,Y1), V(5.42,8.92),
-  ...arc(5.59,9.07,0.12,-90,0,5), ...arc(5.59,9.83,0.12,0,90,5),
-  V(5.45,9.97), V(5.2,9.97), V(rAt(8.9)-0.18,8.9), V(rAt(1.0)-0.18,1.0), V(0.001,1.0)
+  V(0.001,0.12), V(3.9,0.12), V(4.0,0), V(4.12,0), ...arc(4.12,0.2,0.2,-90,0,5).slice(1),
+  V(4.34,0.42), ...arc(4.34,0.52,0.1,-90,90,6).slice(1), V(R0,Y0),
+  V(R1,Y1),
+  ...arc(R1+0.08,Y1+0.08,0.08,-90,0,4), V(4.96,Y1+0.2), ...arc(4.88,Y1+0.3,0.08,0,90,4),
+  V(4.84,10.75), V(4.84,10.95),
+  ...arc(4.92,11.03,0.08,-90,0,4), V(5.02,11.2), ...arc(4.94,11.3,0.08,0,90,4),
+  V(4.9,11.55), V(4.62,11.55),
+  V(rAt(10.4)-0.16,10.4), V(rAt(1.0)-0.16,1.0), V(0.001,1.0)
 ];
 const body = new THREE.Mesh(new THREE.LatheGeometry(bodyPts, 180), plastic);
 body.castShadow = true; body.receiveShadow = true;
 bucket.add(body);
 
-// Label: full-height wrap from just above the foot to just under the ring
-const LY0 = 0.4, LY1 = 8.75;
+// Label: wraps the whole tapered wall between the foot and the first ring
+const LY0 = 0.7, LY1 = 10.32;
 const labelGeo = new THREE.CylinderGeometry(rAt(LY1)+0.012, rAt(LY0)+0.012, LY1-LY0, 220, 1, true);
 const label = new THREE.Mesh(labelGeo, labelMat);
 label.position.y = (LY0 + LY1) / 2;
@@ -171,30 +175,53 @@ label.rotation.y = Math.PI + 0.565;  // logo faces front, seam at the back
 label.castShadow = true;
 bucket.add(label);
 
-// Lid: wide band + soft rolled lip around a recessed printed panel
+// Handle lugs on both sides of the ring band, and a steel wire handle resting down the back
+const lugGeo = new THREE.CylinderGeometry(0.5, 0.56, 0.3, 40);
+for (const sx of [-1, 1]) {
+  const lug = new THREE.Mesh(lugGeo, plastic);
+  lug.rotation.z = Math.PI / 2; lug.position.set(sx * 4.95, 10.05, 0); lug.castShadow = true;
+  bucket.add(lug);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 24), plastic);
+  pin.rotation.z = Math.PI / 2; pin.position.set(sx * 5.18, 10.05, 0);
+  bucket.add(pin);
+}
+const wireMat = new THREE.MeshStandardMaterial({ color:0xc9cdd2, metalness:1, roughness:0.28 });
+const wirePts = [];
+for (let i = 0; i <= 80; i++) {
+  const t = Math.PI * i / 80, x = 5.2 * Math.cos(t), y = 10.05 - 4.4 * Math.sin(t);
+  const z = -4.85 * Math.sin(t);   // clears the tapered wall all the way round
+  wirePts.push(new THREE.Vector3(x, y, z));
+}
+const wire = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePts), 160, 0.055, 10), wireMat);
+wire.castShadow = true;
+bucket.add(wire);
+
+// Lid: deep ribbed skirt with a flared bottom lip, rounded top rim around a recessed printed panel
 const lid = new THREE.Group();          // pivots around the lid's own centre
-const LIDC = 10.8;
+const LIDC = 12.0;
 lid.position.y = LIDC;
 bucket.add(lid);
 const lidInner = new THREE.Group();
 lidInner.position.y = -LIDC;
 lid.add(lidInner);
+const rib = (y) => [V(5.2,y-0.09), ...arc(5.2,y,0.09,-90,90,6).slice(1,-1).map(v=>V(5.2+(v.x-5.2)*0.9,v.y)), V(5.2,y+0.09)];
 const lidPts = [
-  V(5.45,10.0), V(5.73,10.0), ...arc(5.73,10.12,0.12,-90,0,5), ...arc(5.73,10.73,0.12,0,90,5),
-  V(5.62,10.86), V(5.54,10.96),
-  ...arc(5.28,11.25,0.34,-48,180,18),
-  V(4.94,11.15)
+  V(5.04,11.0), V(5.3,11.0), ...arc(5.3,11.09,0.09,-90,90,6).slice(1), V(5.2,11.2),
+  ...rib(11.55), ...rib(11.95), ...rib(12.35),
+  V(5.2,12.62), ...arc(5.0,12.62,0.2,0,90,8).slice(1),
+  V(4.84,12.82), ...arc(4.84,12.74,0.08,90,180,4).slice(1),
+  V(4.76,12.7)
 ];
 const lidShell = new THREE.Mesh(new THREE.LatheGeometry(lidPts, 180), plastic);
 lidShell.castShadow = true;
 lidInner.add(lidShell);
-const lidTop = new THREE.Mesh(new THREE.CircleGeometry(4.945, 128), lidPrintMat);
+const lidTop = new THREE.Mesh(new THREE.CircleGeometry(4.765, 128), lidPrintMat);
 lidTop.rotation.x = -Math.PI / 2;
-lidTop.position.y = 11.151;
+lidTop.position.y = 12.701;
 lidInner.add(lidTop);
-const lidUnder = new THREE.Mesh(new THREE.CircleGeometry(5.45, 96), plastic);
+const lidUnder = new THREE.Mesh(new THREE.CircleGeometry(5.04, 96), plastic);
 lidUnder.rotation.x = Math.PI / 2;   // closes the underside when the lid lifts
-lidUnder.position.y = 10.0;
+lidUnder.position.y = 11.0;
 lidInner.add(lidUnder);
 
 // Floor: soft shadow catcher + contact blob
@@ -205,7 +232,7 @@ const c = document.createElement('canvas'); c.width = c.height = 256;
 const g = c.getContext('2d'), grd = g.createRadialGradient(128,128,10,128,128,128);
 grd.addColorStop(0,'rgba(0,0,0,.42)'); grd.addColorStop(.55,'rgba(0,0,0,.12)'); grd.addColorStop(1,'rgba(0,0,0,0)');
 g.fillStyle = grd; g.fillRect(0,0,256,256);
-const blob = new THREE.Mesh(new THREE.PlaneGeometry(13, 13),
+const blob = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 14.5),
   new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false }));
 blob.rotation.x = -Math.PI / 2; blob.position.y = 0.01;
 scene.add(blob);
@@ -239,7 +266,7 @@ function resize(){
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.position.sub(controls.target).setLength(EMBED ? (w < 640 ? 52 : 46) : (w < 640 ? 56 : 40)).add(controls.target);
+  camera.position.sub(controls.target).setLength(EMBED ? (w < 640 ? 58 : 52) : (w < 640 ? 62 : 45)).add(controls.target);
   camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(stage); resize();
@@ -261,7 +288,7 @@ renderer.setAnimationLoop(now => {
 
   lidT += ((lidOpen ? 1 : 0) - lidT) * Math.min(dt * 5, 1);
   const k = easeIO(Math.min(Math.max(lidT, 0), 1));
-  lid.position.set(0, LIDC + 2.6 * k, -2.0 * k);
+  lid.position.set(0, LIDC + 3.0 * k, -2.2 * k);
   lid.rotation.x = 0.38 * k;
 
   if (fly) {
