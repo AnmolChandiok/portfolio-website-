@@ -309,6 +309,38 @@
   .msg-item:hover .msg-item__del{opacity:1}
   .msg-item__del:hover{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
   .msg-empty{color:var(--faint);font-size:13px;padding:20px 0;text-align:center}
+
+  /* ---------- websites (client case studies) ---------- */
+  .modal__box.sites{width:min(1120px,100%);padding:0;display:flex;flex-direction:column;max-height:calc(100vh - 40px);overflow:hidden}
+  .sites__head{padding:20px 24px 14px;border-bottom:1px solid var(--line)}
+  .sites__head p{margin:4px 0 0;font-size:13px;color:var(--dim);line-height:1.6}
+  .sites__body{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:0;flex:1}
+  .sites__list{border-right:1px solid var(--line);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+  .sites__item{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border-radius:7px;border:1px solid transparent;background:transparent;cursor:pointer}
+  .sites__item:hover{background:var(--panel-2)}
+  .sites__item.on{border-color:var(--accent);background:var(--accent-soft)}
+  .sites__item b{font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sites__item small{font-size:11px;color:var(--faint)}
+  .sites__item small.live{color:var(--live)}
+  .sites__edit{overflow:auto;padding:18px 24px 30px}
+  .sites__empty{color:var(--faint);text-align:center;padding:60px 20px;font-size:13px}
+  .sites__foot{display:flex;gap:10px;align-items:center;padding:12px 24px;border-top:1px solid var(--line);background:var(--panel)}
+  .sites__foot .status{margin:0;flex:1;min-width:0}
+  .sx{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+  .sx h3{margin:0 0 4px;font-size:13.5px;font-weight:600}
+  .sx>.hint{font-size:12px;color:var(--faint);margin:0 0 12px;line-height:1.5}
+  .rowcard{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:var(--sunk);position:relative}
+  .rowcard .f{margin-bottom:10px}
+  .rowcard .grid2{gap:10px}
+  .rowcard__x{position:absolute;top:8px;right:8px}
+  .up{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .up img{width:64px;height:44px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:var(--panel-2)}
+  .up .mono{font-size:11.5px;color:var(--dim);word-break:break-all;flex:1;min-width:120px}
+  .up .pend{color:var(--warn)}
+  .up input[type=file]{display:none}
+  .f .up label.btn{display:inline-flex;margin:0;text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:500;color:var(--text);cursor:pointer}
+  .addrow{margin-bottom:6px}
+  @media (max-width:760px){.sites__body{grid-template-columns:1fr}.sites__list{border-right:0;border-bottom:1px solid var(--line);max-height:160px}}
 </style>
 </head>
 <body>
@@ -337,6 +369,7 @@
     <div class="brand"><span class="dot"></span> Work <small>/ anmol chandiok</small></div>
     <div class="spacer"></div>
     <button class="pill" id="connPill"><span class="led"></span><span id="connText">Not connected</span></button>
+    <button class="btn ghost sm" id="sitesBtn" title="Client websites you designed and built, shown as case studies">Websites</button>
     <button class="btn ghost sm" id="contentBtn" title="Every piece of copy on the site">Content</button>
     <button class="btn ghost sm" id="linksBtn" title="Instagram, YouTube, LinkedIn, Behance">Links</button>
     <button class="btn ghost sm" id="resumeBtn" title="The downloadable CV linked in your contact footer">Resume</button>
@@ -556,6 +589,30 @@
     </div>
 
     <div class="status" id="contentStatus"></div>
+  </div>
+</div>
+
+<!-- client websites -->
+<div class="modal" id="sitesModal">
+  <div class="modal__scrim" data-x></div>
+  <div class="modal__box sites">
+    <div class="sites__head">
+      <h2>Client websites</h2>
+      <p>Websites you designed and built for clients. Each one gets its own case-study page with the Figma file, the live site and proof of the work.
+        Files you add upload into <code style="font-family:var(--mono)">websites/</code> in your repo when you publish. Nothing goes live until you press Publish.</p>
+    </div>
+    <div class="sites__body">
+      <div class="sites__list">
+        <button class="btn sm" id="sitesNew" type="button">+ New website</button>
+        <div id="sitesList"></div>
+      </div>
+      <div class="sites__edit" id="sitesEdit"></div>
+    </div>
+    <div class="sites__foot">
+      <button class="btn ghost sm" id="sitesPull" type="button">Pull current</button>
+      <div class="status" id="sitesStatus"></div>
+      <button class="btn primary" id="sitesSave" type="button">Publish websites</button>
+    </div>
   </div>
 </div>
 
@@ -1899,6 +1956,357 @@
     }
   });
 
+  /* ---------- client websites --------------------------------------------
+     Edits data/websites.json, which drives website.html?p=<slug> and the
+     "Websites" section on the home page. Files you pick are held in this
+     browser until Publish, then everything (files + JSON) goes up as ONE
+     commit through the Git Data API, so Vercel redeploys once, not once per
+     file. Paths are stored absolute (/websites/<slug>/...) so renaming a
+     page address never breaks a file. */
+
+  var SITES_PATH = 'data/websites.json';
+  var SITES_HELP = 'Edited from admin.html → Websites. Each entry is one client website with its own page at /website?p=<slug>. Files live in websites/<slug>/.';
+  var MAX_MB = 90;
+  var sites = [], siteSel = -1, sitesPending = {}, sitesSaved = '[]', sitesLoaded = false;
+
+  var PROOF_KINDS = [
+    ['figma-history', 'Figma version history'],
+    ['figma-owner', 'Figma file owner / share settings'],
+    ['commits', 'Code commit history'],
+    ['sketch', 'Early sketches or wireframes'],
+    ['chat', 'Client brief or sign-off message'],
+    ['invoice', 'Invoice (redacted)'],
+    ['file', 'Other']
+  ];
+  var ROWS = {
+    figma:   { label: 'Figma link', blank: function () { return { label: '', url: '', note: '' }; } },
+    compare: { label: 'comparison', blank: function () { return { label: '', design: '', live: '' }; } },
+    process: { label: 'step', blank: function () { return { date: '', title: '', text: '', image: '' }; } },
+    proof:   { label: 'proof', blank: function () { return { kind: 'figma-history', title: '', note: '', file: '', url: '' }; } },
+    files:   { label: 'file', blank: function () { return { label: '', file: '' }; } }
+  };
+
+  function slugify(t) {
+    return String(t || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'website';
+  }
+  function uniqueSlug(base, skip) {
+    var s = base, n = 2;
+    while (sites.some(function (x, i) { return i !== skip && x.slug === s; })) s = base + '-' + n++;
+    return s;
+  }
+  function blankSite() {
+    return {
+      slug: '', published: false, name: '', client: '', year: String(new Date().getFullYear()),
+      tagline: '', summary: '', role: 'UX, UI design in Figma, front-end build, launch', timeline: '',
+      stack: ['Figma'], liveUrl: '', cover: '',
+      figma: [{ label: 'Final UI', url: '', note: '' }],
+      compare: [], process: [], proof: [], files: [],
+      testimonial: { quote: '', name: '', title: '' }
+    };
+  }
+  function normSite(x) {
+    var b = blankSite();
+    var o = Object.assign(b, x || {});
+    ['figma', 'compare', 'process', 'proof', 'files'].forEach(function (k) {
+      o[k] = Array.isArray(o[k]) ? o[k].map(function (r) { return Object.assign(ROWS[k].blank(), r); }) : [];
+    });
+    o.testimonial = Object.assign({ quote: '', name: '', title: '' }, o.testimonial || {});
+    if (!Array.isArray(o.stack)) o.stack = String(o.stack || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+    return o;
+  }
+  function sitesJSON() { return JSON.stringify({ _help: SITES_HELP, sites: sites }, null, 2) + '\n'; }
+  function sitesDirty() { return sitesJSON() !== sitesSaved || Object.keys(sitesPending).length > 0; }
+  function sStatus(msg, kind) { var el = $('#sitesStatus'); el.className = 'status ' + (kind || ''); el.textContent = msg || ''; }
+  function needConn() {
+    if (cfg.token && cfg.owner && cfg.repo) return false;
+    sStatus('Connect to your repo first: use the connection pill, top right.', 'err');
+    return true;
+  }
+
+  /* --- rendering --- */
+  function renderSitesList() {
+    $('#sitesList').innerHTML = sites.length ? sites.map(function (x, i) {
+      return '<button type="button" class="sites__item' + (i === siteSel ? ' on' : '') + '" data-i="' + i + '">' +
+        '<b>' + esc(x.name || 'Untitled website') + '</b>' +
+        '<small class="' + (x.published ? 'live' : '') + '">' + (x.published ? '● On home page' : 'Draft · link only') + '</small></button>';
+    }).join('') : '<div class="hint" style="padding:10px 4px;font-size:12px;color:var(--faint)">No websites yet.</div>';
+  }
+
+  function fileName(p) { return String(p || '').split('/').pop(); }
+  function isImgPath(p) { return /\.(jpe?g|png|webp|gif|avif|svg)$/i.test(p || ''); }
+  function previewSrc(p) {
+    if (!p) return '';
+    if (sitesPending[p]) { var f = sitesPending[p]; return f._url || (f._url = URL.createObjectURL(f)); }
+    return p;
+  }
+  /* an upload control; target is "key" or "arr.i.key" */
+  function upCtl(target, value, accept, label) {
+    var pend = value && sitesPending[value];
+    return '<div class="up">' +
+      (value && isImgPath(value) ? '<img src="' + esc(previewSrc(value)) + '" alt="">' : '') +
+      '<span class="mono' + (pend ? ' pend' : '') + '">' + (value ? esc(fileName(value)) + (pend ? ' · uploads on publish' : '') : 'No file yet') + '</span>' +
+      '<label class="btn sm">' + (value ? 'Replace' : (label || 'Choose file')) + '<input type="file" data-up="' + target + '"' + (accept ? ' accept="' + accept + '"' : '') + '></label>' +
+      (value ? '<button type="button" class="btn ghost sm" data-clear="' + target + '">Remove</button>' : '') +
+      '</div>';
+  }
+  function fld(label, key, val, opts) {
+    opts = opts || {};
+    var input = opts.area
+      ? '<textarea data-k="' + key + '" rows="' + (opts.rows || 3) + '" placeholder="' + esc(opts.ph || '') + '">' + esc(val) + '</textarea>'
+      : '<input data-k="' + key + '" value="' + esc(val) + '" placeholder="' + esc(opts.ph || '') + '"' + (opts.mono ? ' class="mono"' : '') + '>';
+    return '<div class="f"><label>' + label + '</label>' + input + (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
+  }
+  function rowWrap(arr, i, inner) {
+    return '<div class="rowcard">' + '<button type="button" class="btn ghost sm rowcard__x" data-del="' + arr + '.' + i + '" title="Remove">✕</button>' + inner + '</div>';
+  }
+
+  function renderSiteEdit() {
+    var box = $('#sitesEdit');
+    var x = sites[siteSel];
+    if (!x) {
+      box.innerHTML = '<div class="sites__empty">Press <b>+ New website</b> to add a client site.<br><br>' +
+        'You\'ll fill in the client, link the Figma file and the live site, and upload proof that you built it: Figma version history, sketches, commits, the client\'s sign-off.</div>';
+      return;
+    }
+    var h = '';
+    h += '<label class="sw" style="width:100%;margin-bottom:16px"><input type="checkbox" data-k="published"' + (x.published ? ' checked' : '') + '> Show on the home page. While off, the page still opens from its direct link, so you can check it first.</label>';
+    h += '<div class="grid2">' +
+      fld('Website name', 'name', x.name, { ph: 'e.g. Bloom Bakery website' }) +
+      fld('Client', 'client', x.client, { ph: 'e.g. Bloom Bakery' }) + '</div>';
+    h += '<div class="grid2">' +
+      fld('Live website address', 'liveUrl', x.liveUrl, { ph: 'https://clientsite.com', mono: true }) +
+      fld('Page address', 'slug', x.slug, { mono: true, hint: 'Your page: <a href="/website?p=' + encodeURIComponent(x.slug) + '" target="_blank" rel="noopener">/website?p=' + esc(x.slug) + '</a> (works after publishing)' }) + '</div>';
+    h += fld('One-line description', 'tagline', x.tagline, { ph: 'What the site does and who it is for' });
+    h += fld('Summary', 'summary', x.summary, { area: true, ph: 'The brief, what you designed, what you built, and what changed for the client after launch.' });
+    h += '<div class="grid2">' + fld('Your role', 'role', x.role) + fld('Timeline', 'timeline', x.timeline, { ph: 'e.g. 6 weeks' }) + '</div>';
+    h += '<div class="grid2">' + fld('Year', 'year', x.year) + fld('Tools / stack (comma separated)', 'stack', (x.stack || []).join(', '), { ph: 'Figma, HTML/CSS/JS, WordPress, Vercel' }) + '</div>';
+    h += '<div class="f"><label>Cover image (card on the home page)</label>' + upCtl('cover', x.cover, 'image/*') +
+      '<div class="hint">A screenshot of the live home page works well. Landscape, about 1600×1000.</div></div>';
+
+    h += '<div class="sx"><h3>Figma</h3><p class="hint">In Figma: Share → set to "Anyone with the link can view" → Copy link. Each link becomes a tab with the live file embedded.</p>';
+    x.figma.forEach(function (r, i) {
+      h += rowWrap('figma', i, '<div class="grid2">' + fld('Tab name', 'figma.' + i + '.label', r.label, { ph: 'Final UI / Wireframes / Prototype' }) +
+        fld('Figma link', 'figma.' + i + '.url', r.url, { ph: 'https://www.figma.com/design/…', mono: true }) + '</div>' +
+        fld('Note (optional)', 'figma.' + i + '.note', r.note));
+    });
+    h += '<button type="button" class="btn sm addrow" data-add="figma">+ Add Figma link</button></div>';
+
+    h += '<div class="sx"><h3>Design vs build</h3><p class="hint">Export a Figma frame as PNG and screenshot the same page on the live site. Visitors drag a slider between them.</p>';
+    x.compare.forEach(function (r, i) {
+      h += rowWrap('compare', i, fld('Label', 'compare.' + i + '.label', r.label, { ph: 'Home page · hero' }) +
+        '<div class="grid2"><div class="f"><label>Figma export</label>' + upCtl('compare.' + i + '.design', r.design, 'image/*') + '</div>' +
+        '<div class="f"><label>Live site screenshot</label>' + upCtl('compare.' + i + '.live', r.live, 'image/*') + '</div></div>');
+    });
+    h += '<button type="button" class="btn sm addrow" data-add="compare">+ Add comparison</button></div>';
+
+    h += '<div class="sx"><h3>Process</h3><p class="hint">From brief to launch, in order. Add an image to any step (a wireframe, a moodboard, a sketch).</p>';
+    x.process.forEach(function (r, i) {
+      h += rowWrap('process', i, '<div class="grid2">' + fld('When', 'process.' + i + '.date', r.date, { ph: 'Week 1' }) +
+        fld('Step', 'process.' + i + '.title', r.title, { ph: 'Wireframes' }) + '</div>' +
+        fld('What happened', 'process.' + i + '.text', r.text, { area: true, rows: 2 }) +
+        '<div class="f"><label>Image (optional)</label>' + upCtl('process.' + i + '.image', r.image, 'image/*') + '</div>');
+    });
+    h += '<button type="button" class="btn sm addrow" data-add="process">+ Add step</button>' +
+      (x.process.length ? '' : ' <button type="button" class="btn ghost sm addrow" data-preset="process">Use the usual 5 steps</button>') + '</div>';
+
+    h += '<div class="sx"><h3>Proof of work</h3><p class="hint">Screenshots that show you made it: Figma version history with your name and dates, who owns the file, commit history, early sketches, the client\'s approval. Blur prices and phone numbers first.</p>';
+    x.proof.forEach(function (r, i) {
+      h += rowWrap('proof', i, '<div class="grid2"><div class="f"><label>Type</label><select data-k="proof.' + i + '.kind">' +
+        PROOF_KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (r.kind === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') +
+        '</select></div>' + fld('Title', 'proof.' + i + '.title', r.title) + '</div>' +
+        fld('Note', 'proof.' + i + '.note', r.note, { ph: 'What this shows' }) +
+        '<div class="f"><label>Screenshot or PDF</label>' + upCtl('proof.' + i + '.file', r.file, 'image/*,application/pdf') + '</div>' +
+        fld('…or a link instead (optional)', 'proof.' + i + '.url', r.url, { mono: true, ph: 'https://github.com/you/client-site/commits' }));
+    });
+    h += '<button type="button" class="btn sm addrow" data-add="proof">+ Add proof</button>' +
+      (x.proof.length ? '' : ' <button type="button" class="btn ghost sm addrow" data-preset="proof">Add the usual proof slots</button>') + '</div>';
+
+    h += '<div class="sx"><h3>Downloads</h3><p class="hint">Original files visitors can download: the .fig file, a style guide PDF. Up to ' + MAX_MB + ' MB each; for bigger files, link the Figma file above instead.</p>';
+    x.files.forEach(function (r, i) {
+      h += rowWrap('files', i, fld('Label', 'files.' + i + '.label', r.label, { ph: 'Full Figma file (.fig)' }) +
+        '<div class="f"><label>File</label>' + upCtl('files.' + i + '.file', r.file, '') + '</div>');
+    });
+    h += '<button type="button" class="btn sm addrow" data-add="files">+ Add download</button></div>';
+
+    h += '<div class="sx"><h3>Client quote (optional)</h3>' +
+      fld('Quote', 'testimonial.quote', x.testimonial.quote, { area: true, rows: 2 }) +
+      '<div class="grid2">' + fld('Name', 'testimonial.name', x.testimonial.name) + fld('Their role', 'testimonial.title', x.testimonial.title, { ph: 'Founder, Bloom Bakery' }) + '</div></div>';
+
+    h += '<div class="sx" style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+      '<span class="hint" style="margin:0">Deleting removes it from the site. Its files stay in the repo.</span>' +
+      '<button type="button" class="btn danger sm" id="sitesDelete">Delete this website</button></div>';
+    box.innerHTML = h;
+  }
+  function renderSites() { renderSitesList(); renderSiteEdit(); }
+
+  /* --- model updates --- */
+  function setPath(obj, path, val) {
+    var parts = path.split('.'), o = obj;
+    for (var i = 0; i < parts.length - 1; i++) o = o[/^\d+$/.test(parts[i]) ? +parts[i] : parts[i]];
+    o[parts[parts.length - 1]] = val;
+  }
+  function getPath(obj, path) {
+    return path.split('.').reduce(function (o, k) { return o == null ? o : o[/^\d+$/.test(k) ? +k : k]; }, obj);
+  }
+
+  $('#sitesEdit').addEventListener('input', function (e) {
+    var k = e.target.getAttribute('data-k'); var x = sites[siteSel];
+    if (!k || !x) return;
+    var v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (k === 'stack') v = v.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+    if (k === 'slug') v = slugify(v);
+    setPath(x, k, v);
+    if (k === 'name' && x._autoSlug) {
+      x.slug = uniqueSlug(slugify(v), siteSel);
+      var si = $('#sitesEdit [data-k="slug"]'); if (si) si.value = x.slug;
+    }
+    if (k === 'slug') x._autoSlug = false;
+    if (k === 'name' || k === 'published') renderSitesList();
+    sStatus(sitesDirty() ? 'Unpublished changes.' : '');
+  });
+  $('#sitesEdit').addEventListener('change', function (e) {
+    var t = e.target; var x = sites[siteSel];
+    if (t.getAttribute('data-k') === 'slug' && x) { x.slug = uniqueSlug(slugify(t.value), siteSel); renderSiteEdit(); return; }
+    var target = t.getAttribute('data-up');
+    if (!target || !x || !t.files[0]) return;
+    var f = t.files[0];
+    if (f.size > MAX_MB * 1024 * 1024) { sStatus(f.name + ' is ' + Math.round(f.size / 1048576) + ' MB. The limit is ' + MAX_MB + ' MB per file.', 'err'); t.value = ''; return; }
+    var safe = f.name.toLowerCase().replace(/[^a-z0-9.\-_]+/g, '-').replace(/-+/g, '-');
+    var path = '/websites/' + (x.slug || 'website') + '/' + Date.now().toString(36) + '-' + safe;
+    var old = getPath(x, target);
+    if (old && sitesPending[old]) delete sitesPending[old];
+    sitesPending[path] = f;
+    setPath(x, target, path);
+    renderSiteEdit();
+    sStatus('Unpublished changes. ' + f.name + ' will upload when you publish.');
+  });
+  $('#sitesEdit').addEventListener('click', function (e) {
+    var x = sites[siteSel]; if (!x) return;
+    var b = e.target.closest('[data-add],[data-del],[data-clear],[data-preset],#sitesDelete');
+    if (!b) return;
+    if (b.id === 'sitesDelete') {
+      if (!confirm('Delete "' + (x.name || 'this website') + '" from your portfolio? This takes effect when you publish.')) return;
+      sites.splice(siteSel, 1); siteSel = Math.min(siteSel, sites.length - 1); renderSites();
+      sStatus('Deleted. Press Publish websites to make it final.'); return;
+    }
+    if (b.dataset.add) x[b.dataset.add].push(ROWS[b.dataset.add].blank());
+    if (b.dataset.del) {
+      var p = b.dataset.del.split('.'); var row = x[p[0]][+p[1]];
+      Object.keys(row).forEach(function (k) { if (sitesPending[row[k]]) delete sitesPending[row[k]]; });
+      x[p[0]].splice(+p[1], 1);
+    }
+    if (b.dataset.clear) {
+      var cur = getPath(x, b.dataset.clear);
+      if (sitesPending[cur]) delete sitesPending[cur];
+      setPath(x, b.dataset.clear, '');
+    }
+    if (b.dataset.preset === 'process') x.process = [
+      { date: 'Week 1', title: 'Brief and research', text: 'Client call, competitor audit, sitemap.', image: '' },
+      { date: 'Week 2', title: 'Wireframes', text: 'Low-fidelity layouts for every page, signed off by the client.', image: '' },
+      { date: 'Week 3–4', title: 'Visual design', text: 'Style guide, components, desktop and mobile screens in Figma.', image: '' },
+      { date: 'Week 5', title: 'Build', text: 'Built from the Figma file, responsive and tested on real phones.', image: '' },
+      { date: 'Week 6', title: 'Launch', text: 'Domain, hosting, analytics and handover.', image: '' }];
+    if (b.dataset.preset === 'proof') x.proof = PROOF_KINDS.slice(0, 6).map(function (k) { return { kind: k[0], title: k[1], note: '', file: '', url: '' }; });
+    renderSiteEdit();
+    sStatus(sitesDirty() ? 'Unpublished changes.' : '');
+  });
+  $('#sitesList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-i]'); if (!b) return;
+    siteSel = +b.dataset.i; renderSites();
+  });
+  $('#sitesNew').addEventListener('click', function () {
+    var x = blankSite(); x.name = 'New website'; x.slug = uniqueSlug('new-website', -1); x._autoSlug = true;
+    sites.push(x); siteSel = sites.length - 1; renderSites();
+    var n = $('#sitesEdit [data-k="name"]'); if (n) { n.focus(); n.select(); }
+    sStatus('Unpublished changes.');
+  });
+
+  /* --- GitHub --- */
+  async function pullSites(quiet) {
+    if (needConn()) return;
+    sStatus('Reading ' + SITES_PATH + '…', 'busy');
+    try {
+      var remote = await getRemote(SITES_PATH);
+      var data = remote.text ? JSON.parse(remote.text) : { sites: [] };
+      sites = (data.sites || []).map(normSite);
+      sitesPending = {};
+      sitesSaved = sitesJSON();
+      sitesLoaded = true;
+      siteSel = sites.length ? 0 : -1;
+      renderSites();
+      sStatus(quiet ? '' : 'Loaded ' + sites.length + ' website' + (sites.length === 1 ? '' : 's') + '.', quiet ? '' : 'ok');
+    } catch (err) { sStatus(err.message || 'Could not read ' + SITES_PATH + '.', 'err'); }
+  }
+
+  function repoApi(p) { return '/repos/' + cfg.owner + '/' + cfg.repo + '/git/' + p; }
+  async function ghJSON(p, opts) {
+    var res = await gh(repoApi(p), opts);
+    if (!res.ok) throw new Error(ghError(res));
+    return res.json();
+  }
+
+  async function publishSites() {
+    if (needConn()) return;
+    for (var i = 0; i < sites.length; i++) {
+      if (!sites[i].name.trim()) { siteSel = i; renderSites(); sStatus('Every website needs a name.', 'err'); return; }
+      if (!sites[i].slug) sites[i].slug = uniqueSlug(slugify(sites[i].name), i);
+      if (sites[i].liveUrl && !/^https?:\/\//i.test(sites[i].liveUrl)) sites[i].liveUrl = 'https://' + sites[i].liveUrl.trim();
+    }
+    var btn = $('#sitesSave'); btn.disabled = true;
+    try {
+      var json = sitesJSON();
+      var used = Object.keys(sitesPending).filter(function (p) { return json.indexOf(JSON.stringify(p).slice(1, -1)) !== -1; });
+      var ref = await ghJSON('ref/heads/' + encodeURIComponent(cfg.branch));
+      var head = ref.object.sha;
+      var commit = await ghJSON('commits/' + head);
+      var tree = [];
+      for (var j = 0; j < used.length; j++) {
+        sStatus('Uploading file ' + (j + 1) + ' of ' + used.length + ' (' + sitesPending[used[j]].name + ')…', 'busy');
+        var blob = await ghJSON('blobs', { method: 'POST', body: JSON.stringify({ content: await fileToBase64(sitesPending[used[j]]), encoding: 'base64' }) });
+        tree.push({ path: used[j].replace(/^\//, ''), mode: '100644', type: 'blob', sha: blob.sha });
+      }
+      sStatus('Publishing…', 'busy');
+      var clean = JSON.parse(json);
+      clean.sites.forEach(function (x) { delete x._autoSlug; });
+      json = JSON.stringify(clean, null, 2) + '\n';
+      var jb = await ghJSON('blobs', { method: 'POST', body: JSON.stringify({ content: b64enc(json), encoding: 'base64' }) });
+      tree.push({ path: SITES_PATH, mode: '100644', type: 'blob', sha: jb.sha });
+      var nt = await ghJSON('trees', { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree: tree }) });
+      var nc = await ghJSON('commits', { method: 'POST', body: JSON.stringify({
+        message: 'Update client websites' + (used.length ? ' (+' + used.length + ' file' + (used.length === 1 ? '' : 's') + ')' : ''),
+        tree: nt.sha, parents: [head] }) });
+      var up = await gh(repoApi('refs/heads/' + encodeURIComponent(cfg.branch)), { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) });
+      if (!up.ok) throw new Error(up.status === 422 ? 'Someone else changed the repo at the same moment. Press Publish again.' : ghError(up));
+      sites.forEach(function (x) { delete x._autoSlug; });
+      sitesPending = {};
+      sitesSaved = sitesJSON();
+      renderSites();
+      sStatus('Published. Live on the site in about a minute.', 'ok');
+      toast('Websites published.', 'ok');
+    } catch (err) {
+      sStatus(err.message || 'Could not publish.', 'err');
+    } finally { btn.disabled = false; }
+  }
+
+  $('#sitesBtn').addEventListener('click', function () {
+    $('#sitesModal').classList.add('on');
+    if (!sitesLoaded && !sitesDirty()) pullSites(true); else renderSites();
+  });
+  $('#sitesModal').addEventListener('click', function (e) {
+    if (e.target.hasAttribute('data-x')) $('#sitesModal').classList.remove('on');
+  });
+  $('#sitesPull').addEventListener('click', function () {
+    if (sitesDirty() && !confirm('Throw away your unpublished website changes and load what is on the site?')) return;
+    pullSites(false);
+  });
+  $('#sitesSave').addEventListener('click', publishSites);
+  sitesSaved = sitesJSON();
+  window.addEventListener('beforeunload', function (e) {
+    if (sitesDirty()) { e.preventDefault(); e.returnValue = ''; }
+  });
+  renderSites();
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       $('#connModal').classList.remove('on');
@@ -1907,6 +2315,7 @@
       $('#linksModal').classList.remove('on');
       $('#resumeModal').classList.remove('on');
       $('#contentModal').classList.remove('on');
+      $('#sitesModal').classList.remove('on');
     }
   });
 
