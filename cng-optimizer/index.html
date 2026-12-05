@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNG Tune Lab · Universal OBD-II CNG Optimizer</title>
+<meta name="description" content="Universal OBD-II analyzer for bi-fuel CNG cars: compares petrol and CNG fuel trims and computes the correction map for your sequential CNG kit.">
+<style>
+  :root{
+    --bg:#0d1014;--panel:#151a20;--panel2:#1b222a;--line:#27313b;--text:#e7ecf1;--muted:#8b98a5;
+    --accent:#3ddc97;--warn:#ffb547;--bad:#ff5d5d;--blue:#5aa9ff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:20px;letter-spacing:-.01em}
+  h1 small{display:block;font-size:13px;color:var(--muted);font-weight:400}
+  h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:18px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--muted)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#06281a;border-color:var(--accent);font-weight:600}
+  button.danger{border-color:var(--bad);color:var(--bad)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;border-radius:0}
+  .seg button.on{background:var(--blue);color:#04203f;font-weight:600}
+  .seg button.on.cng{background:var(--accent);color:#06281a}
+  .pill{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .pill.ok{color:var(--accent);border-color:var(--accent)} .pill.bad{color:var(--bad);border-color:var(--bad)} .pill.warn{color:var(--warn);border-color:var(--warn)}
+  .gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .g{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .g .l{font-size:12px;color:var(--muted)} .g .v{font:600 24px/1.2 var(--mono)} .g .u{font-size:12px;color:var(--muted);margin-left:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  table.map{border-collapse:collapse;width:100%;font:12px var(--mono)}
+  table.map th,table.map td{border:1px solid var(--line);padding:5px 4px;text-align:center;min-width:44px}
+  table.map th{color:var(--muted);font-weight:500;background:var(--panel2)}
+  table.map td.empty{color:#3b4651}
+  .scroll{overflow-x:auto}
+  .log{font:12px/1.45 var(--mono);background:#0a0c0f;border:1px solid var(--line);border-radius:8px;padding:10px;height:150px;overflow:auto;color:#9fb0bf;white-space:pre-wrap}
+  ul.findings{margin:0;padding-left:18px} ul.findings li{margin:6px 0}
+  .sev-bad{color:var(--bad)} .sev-warn{color:var(--warn)} .sev-ok{color:var(--accent)}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  label{font-size:13px;color:var(--muted)}
+  input[type=number],select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;width:90px}
+  .legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+  details summary{cursor:pointer;color:var(--muted)}
+  .notice{border-left:3px solid var(--warn);padding:10px 14px;background:#1f1a10;border-radius:6px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>CNG Tune Lab <small>Universal OBD-II fuel-trim analyzer for bi-fuel (petrol + CNG) cars</small></h1><a href="calibrator.html" style="color:var(--blue);font-size:14px;text-decoration:none">Optimizer calibrator (timing-advance box) →</a></div>
+  <div class="row">
+    <span id="connState" class="pill">Disconnected</span>
+    <button id="btnSerial" class="primary">Connect USB / COM</button>
+    <button id="btnBle">Connect Bluetooth LE</button>
+    <button id="btnDemo">Demo mode</button>
+    <button id="btnDisconnect" class="danger" disabled>Disconnect</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>1 · Record</h2>
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <span class="muted small">Fuel currently running:</span>
+        <div class="seg" id="fuelSeg">
+          <button data-fuel="petrol" class="on">Petrol</button>
+          <button data-fuel="cng" class="cng">CNG</button>
+        </div>
+        <button id="btnRec" disabled>● Start recording</button>
+        <span id="recState" class="pill">Idle</span>
+      </div>
+      <div class="row">
+        <label>Min samples / cell <input id="minSamples" type="number" value="8" min="1"></label>
+        <label>Min coolant °C <input id="minClt" type="number" value="70"></label>
+        <button id="btnReadDtc" disabled>Read fault codes</button>
+      </div>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">Drive the same roads twice: once on petrol, once on CNG (flip the kit's switch, then flip the toggle above). Only steady, warm, closed-loop samples are kept. Cover as many RPM × load cells as you can, from idle and cruise up to part throttle.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Live data</h2>
+    <div class="gauges" id="gauges"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>2 · Petrol baseline: total fuel trim %</h2>
+      <div class="scroll" id="mapPetrol"></div>
+    </section>
+    <section class="panel">
+      <h2>CNG: total fuel trim %</h2>
+      <div class="scroll" id="mapCng"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>3 · Suggested CNG kit map correction %</h2>
+    <p class="muted small" style="margin-top:0">Apply these corrections to your kit's injection-time map or multiplier table, in its own software (BRC, Lovato, Tomasetto, Landi Renzo, AEB, Zavoli, Prins…). <b>+</b> means the kit is running lean, so add gas. <b>−</b> means it is running rich, so remove gas. Change at most ±10% per pass, then record again.</p>
+    <div class="row" style="margin-bottom:10px">
+      <label>Max step per pass % <input id="maxStep" type="number" value="10" min="1" max="30"></label>
+      <label>Smoothing <select id="smooth"><option value="0">Off</option><option value="1" selected>Light</option></select></label>
+      <button id="btnCsv">Export CSV</button>
+      <button id="btnClear" class="danger">Clear sessions</button>
+    </div>
+    <div class="scroll" id="mapCorr"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:#ff5d5d"></i>add gas (lean)</span>
+      <span><i class="sw" style="background:#5aa9ff"></i>remove gas (rich)</span>
+      <span><i class="sw" style="background:#3ddc97"></i>within ±2% (good)</span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>4 · Diagnosis</h2>
+      <ul class="findings" id="findings"><li class="muted">Record both fuels to get a diagnosis.</li></ul>
+      <div id="dtcBox" style="margin-top:12px"></div>
+    </section>
+    <section class="panel">
+      <h2>Adapter log</h2>
+      <div class="log" id="log"></div>
+      <p class="muted small">Works with any ELM327-compatible adapter (v1.4+). Use Chrome or Edge on a laptop or Android. Classic Bluetooth adapters show up as a COM port after pairing, so pick <b>Connect USB / COM</b> for those.</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <details>
+      <summary>Safety, legality and what this tool does not do</summary>
+      <div class="notice" style="margin-top:10px">
+        This tool <b>only reads</b> standard OBD-II data. It never writes to the car's factory ECU and never changes ignition timing or emissions equipment. The goal is to bring CNG fuel trims back in line with petrol, which <i>reduces</i> emissions and protects valves and the catalytic converter.<br><br>
+        Before tuning, check for gas leaks with soap solution or a detector, and make sure the cylinder and its hydro-test date are certified. Use a properly type-approved kit, and keep your RTO/registration endorsement for CNG current. Never record while driving alone. Use a passenger, or log first and look at the results after you park.
+      </div>
+    </details>
+  </section>
+</main>
+
+<script>
+/* ======================= Config ======================= */
+const RPM_EDGES  = [0, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 5000, 8000];
+const LOAD_EDGES = [0, 20, 30, 40, 50, 60, 70, 85, 101];
+const PIDS = {
+  '03': {name:'Fuel system', parse:b=>b[0]},
+  '04': {name:'Engine load', unit:'%',  parse:b=>b[0]*100/255},
+  '05': {name:'Coolant',     unit:'°C', parse:b=>b[0]-40},
+  '06': {name:'STFT B1',     unit:'%',  parse:b=>(b[0]-128)*100/128},
+  '07': {name:'LTFT B1',     unit:'%',  parse:b=>(b[0]-128)*100/128},
+  '0B': {name:'MAP',         unit:'kPa',parse:b=>b[0]},
+  '0C': {name:'RPM',         unit:'',   parse:b=>(b[0]*256+b[1])/4},
+  '0D': {name:'Speed',       unit:'km/h',parse:b=>b[0]},
+  '0E': {name:'Timing adv',  unit:'°',  parse:b=>b[0]/2-64},
+  '0F': {name:'Intake air',  unit:'°C', parse:b=>b[0]-40},
+  '11': {name:'Throttle',    unit:'%',  parse:b=>b[0]*100/255},
+};
+const FAST = ['0C','04','06','07','03'];
+const SLOW = ['05','0D','0E','0F','11','0B'];
+
+/* ======================= State ======================= */
+const S = {
+  fuel:'petrol', recording:false, live:{}, prevRpm:null, unsupported:new Set(),
+  cells: loadCells(), transport:null, polling:false, dtcs:null,
+};
+function emptyGrid(){return Array.from({length:RPM_EDGES.length-1},()=>Array.from({length:LOAD_EDGES.length-1},()=>({n:0,sum:0,sq:0})))}
+function loadCells(){
+  try{const j=JSON.parse(localStorage.getItem('cngTuneCells'));if(j&&j.petrol&&j.cng)return j}catch(e){}
+  return {petrol:emptyGrid(),cng:emptyGrid()};
+}
+function saveCells(){localStorage.setItem('cngTuneCells',JSON.stringify(S.cells))}
+
+/* ======================= UI helpers ======================= */
+const $=id=>document.getElementById(id);
+function log(msg){const el=$('log');el.textContent+=msg+'\n';el.scrollTop=el.scrollHeight}
+function setConn(text,cls){const p=$('connState');p.textContent=text;p.className='pill '+(cls||'')}
+function connected(on){
+  $('btnSerial').disabled=on;$('btnBle').disabled=on;$('btnDemo').disabled=on;
+  $('btnDisconnect').disabled=!on;$('btnRec').disabled=!on;$('btnReadDtc').disabled=!on;
+}
+
+/* ======================= Transports ======================= */
+class SerialTransport{
+  async open(){
+    if(!('serial' in navigator))throw new Error('Web Serial is not available. Use Chrome or Edge on desktop, or Chrome on Android.');
+    this.port=await navigator.serial.requestPort();
+    await this.port.open({baudRate:38400});
+    this.reader=this.port.readable.getReader();this.buf='';this.readLoop();
+  }
+  async readLoop(){const dec=new TextDecoder();try{for(;;){const{value,done}=await this.reader.read();if(done)break;this.buf+=dec.decode(value)}}catch(e){}}
+  async write(s){const w=this.port.writable.getWriter();await w.write(new TextEncoder().encode(s));w.releaseLock()}
+  async close(){try{await this.reader.cancel()}catch(e){}try{await this.port.close()}catch(e){}}
+}
+class BleTransport{
+  async open(){
+    if(!navigator.bluetooth)throw new Error('Web Bluetooth is not available in this browser.');
+    const services=[0xfff0,0xffe0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+    this.dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:services});
+    const gatt=await this.dev.gatt.connect();this.buf='';
+    for(const sv of services){
+      let svc;try{svc=await gatt.getPrimaryService(sv)}catch(e){continue}
+      const chars=await svc.getCharacteristics();
+      this.tx=chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);
+      const rx=chars.find(c=>c.properties.notify);
+      if(this.tx&&rx){await rx.startNotifications();rx.addEventListener('characteristicvaluechanged',e=>{this.buf+=new TextDecoder().decode(e.target.value)});return}
+    }
+    throw new Error('No ELM327 serial service found on this device.');
+  }
+  async write(s){const d=new TextEncoder().encode(s);this.tx.properties.writeWithoutResponse?await this.tx.writeValueWithoutResponse(d):await this.tx.writeValue(d)}
+  async close(){try{this.dev.gatt.disconnect()}catch(e){}}
+}
+/* Simulated bi-fuel engine: petrol trims near 0, CNG lean at high load / rich at idle,
+   just like a kit with a slightly undersized injector nozzle and a too-rich idle map. */
+class DemoTransport{
+  async open(){this.buf='';this.t=0;this.rpm=850;this.load=22;this.ltft={petrol:1.6,cng:0}}
+  step(){
+    this.t++;
+    const phase=Math.floor(this.t/120)%6;
+    const tgtRpm=[850,1800,2400,3200,2000,3800][phase], tgtLoad=[22,35,48,70,42,82][phase];
+    this.rpm+= (tgtRpm-this.rpm)*0.08+(Math.random()-.5)*60;
+    this.load+=(tgtLoad-this.load)*0.08+(Math.random()-.5)*3;
+    this.load=Math.max(12,Math.min(98,this.load));
+  }
+  trueTrim(){
+    if(S.fuel==='petrol')return 1.5+(Math.random()-.5)*2;
+    const l=this.load,r=this.rpm;
+    return -5 + l*0.18 + Math.max(0,r-2500)*0.003 + (Math.random()-.5)*3; // idle rich, load lean
+  }
+  async write(s){
+    const cmd=s.trim().toUpperCase();let out='OK';
+    if(cmd.startsWith('AT')){out=cmd==='ATZ'?'ELM327 v1.5 (demo)':cmd==='ATDPN'?'A6':'OK'}
+    else if(cmd==='03'){out='43 01 01 71 00 00 00 00'}
+    else{
+      this.step();const pid=cmd.slice(2,4);const hx=n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0').toUpperCase();
+      const tt=this.trueTrim(), lt=S.fuel==='petrol'?1.5:tt*0.75, st=tt-lt;
+      const val={'00':'BE 3F B8 13','03':hx(2)+' 00','04':hx(this.load*2.55),'05':hx(88+40),'06':hx(st*1.28+128),'07':hx(lt*1.28+128),
+        '0B':hx(25+this.load*0.75),'0C':(()=>{const v=Math.round(this.rpm*4);return hx(v>>8)+' '+hx(v&255)})(),
+        '0D':hx(this.rpm>1000?this.rpm/45:0),'0E':hx((S.fuel==='cng'?22:16)*2+128),'0F':hx(32+40),'11':hx(this.load*0.9*2.55)}[pid];
+      out=val?('41 '+pid+' '+val):'NO DATA';
+    }
+    setTimeout(()=>{this.buf+=out+'\r\r>'},18);
+  }
+  async close(){}
+}
+
+/* ======================= ELM327 protocol ======================= */
+async function cmd(c,timeout=2500){
+  const T=S.transport;T.buf='';await T.write(c+'\r');
+  const t0=performance.now();
+  while(!T.buf.includes('>')){if(performance.now()-t0>timeout)throw new Error('Timeout on '+c);await new Promise(r=>setTimeout(r,8))}
+  return T.buf.replace('>','').replace(/\r/g,'\n').split('\n').map(s=>s.trim()).filter(Boolean).filter(s=>s!==c).join('\n');
+}
+async function initElm(){
+  log('> ATZ  '+await cmd('ATZ',5000));
+  for(const c of ['ATE0','ATL0','ATS1','ATH0','ATSP0'])log('> '+c+'  '+await cmd(c));
+  const r=await cmd('0100',8000);log('> 0100  '+r);
+  if(/UNABLE|ERROR|NO DATA/.test(r))throw new Error('Adapter is up but the car did not answer. Is the ignition ON?');
+  const dpn=await cmd('ATDPN');S.isCan=/[6-9AB]$/i.test(dpn.trim());log('Protocol: '+dpn+(S.isCan?' (CAN)':''));
+}
+function parsePid(pid,resp){
+  const line=resp.split('\n').find(l=>l.replace(/\s/g,'').toUpperCase().startsWith('41'+pid));
+  if(!line)return null;
+  const bytes=line.trim().split(/\s+/).slice(2).map(h=>parseInt(h,16));
+  return bytes.some(isNaN)?null:PIDS[pid].parse(bytes);
+}
+
+/* ======================= Polling & binning ======================= */
+async function pollLoop(){
+  S.polling=true;let i=0;
+  while(S.polling){
+    const list=FAST.concat(i%5===0?SLOW:[]);
+    for(const pid of list){
+      if(!S.polling)break;if(S.unsupported.has(pid))continue;
+      try{const v=parsePid(pid,await cmd('01'+pid));if(v===null)S.unsupported.add(pid);else S.live[pid]=v}
+      catch(e){log('! '+e.message);await new Promise(r=>setTimeout(r,300))}
+    }
+    i++;sample();renderGauges();
+    if(i%4===0)renderMaps();
+  }
+}
+function binIndex(edges,v){for(let k=0;k<edges.length-1;k++)if(v>=edges[k]&&v<edges[k+1])return k;return -1}
+function sample(){
+  const L=S.live;const st=$('recState');
+  if(!S.recording){return}
+  const reasons=[];
+  if(L['0C']==null||L['04']==null||L['06']==null)reasons.push('waiting for data');
+  if(L['05']!=null&&L['05']<+$('minClt').value)reasons.push('engine cold');
+  if(L['03']!=null&&(L['03']&0x02)===0)reasons.push('open loop');
+  if(S.prevRpm!=null&&Math.abs(L['0C']-S.prevRpm)>250)reasons.push('transient');
+  S.prevRpm=L['0C'];
+  if(reasons.length){st.textContent='Skipping: '+reasons[0];st.className='pill warn';return}
+  const r=binIndex(RPM_EDGES,L['0C']),c=binIndex(LOAD_EDGES,L['04']);if(r<0||c<0)return;
+  const trim=(L['06']||0)+(L['07']||0);
+  const cell=S.cells[S.fuel][r][c];cell.n++;cell.sum+=trim;cell.sq+=trim*trim;
+  st.textContent='Recording '+S.fuel.toUpperCase();st.className='pill ok';
+  if(cell.n%10===0)saveCells();
+}
+
+/* ======================= Analysis ======================= */
+function cellMean(g,r,c){const x=g[r][c];return x.n>=+$('minSamples').value?x.sum/x.n:null}
+function correctionGrid(){
+  const R=RPM_EDGES.length-1,C=LOAD_EDGES.length-1,max=+$('maxStep').value;
+  let g=[];
+  for(let r=0;r<R;r++){g[r]=[];for(let c=0;c<C;c++){
+    const p=cellMean(S.cells.petrol,r,c),n=cellMean(S.cells.cng,r,c);
+    // ECU adds (1+n%) fuel on CNG vs (1+p%) on petrol -> kit must deliver this ratio more gas
+    g[r][c]=(p==null||n==null)?null:((1+n/100)/(1+p/100)-1)*100;
+  }}
+  if(+$('smooth').value){
+    g=g.map((row,r)=>row.map((v,c)=>{if(v==null)return null;let s=v*2,w=2;
+      for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=g[r+dr]?.[c+dc];if(x!=null){s+=x;w++}}return s/w}));
+  }
+  return g.map(row=>row.map(v=>v==null?null:Math.max(-max,Math.min(max,v))));
+}
+function color(v,mode){
+  if(v==null)return '';
+  if(mode==='corr'&&Math.abs(v)<=2)return 'background:rgba(61,220,151,.28)';
+  const a=Math.min(1,Math.abs(v)/12)*0.75+0.1;
+  return v>0?`background:rgba(255,93,93,${a})`:`background:rgba(90,169,255,${a})`;
+}
+function tableHtml(getter,mode){
+  let h='<table class="map"><tr><th>RPM \\ Load%</th>';
+  for(let c=0;c<LOAD_EDGES.length-1;c++)h+=`<th>${LOAD_EDGES[c]}–${Math.min(100,LOAD_EDGES[c+1])}</th>`;
+  h+='</tr>';
+  for(let r=0;r<RPM_EDGES.length-1;r++){
+    h+=`<tr><th>${RPM_EDGES[r]}–${RPM_EDGES[r+1]}</th>`;
+    for(let c=0;c<LOAD_EDGES.length-1;c++){const{v,n}=getter(r,c);
+      h+=v==null?`<td class="empty">${n?n:'·'}</td>`:`<td style="${color(v,mode)}" title="${n||''} samples">${v>0?'+':''}${v.toFixed(1)}</td>`}
+    h+='</tr>';
+  }
+  return h+'</table>';
+}
+function renderMaps(){
+  for(const f of['petrol','cng'])$(f==='petrol'?'mapPetrol':'mapCng').innerHTML=tableHtml((r,c)=>({v:cellMean(S.cells[f],r,c),n:S.cells[f][r][c].n}),'trim');
+  const g=correctionGrid();$('mapCorr').innerHTML=tableHtml((r,c)=>({v:g[r][c]}),'corr');
+  renderFindings(g);
+}
+function renderGauges(){
+  const L=S.live,order=['0C','04','06','07','05','0E','0B','0D','11','0F'];
+  $('gauges').innerHTML=order.filter(p=>L[p]!=null).map(p=>`<div class="g"><div class="l">${PIDS[p].name}</div><div class="v">${(+L[p]).toFixed(p==='0C'?0:1)}<span class="u">${PIDS[p].unit}</span></div></div>`).join('')
+   +(L['06']!=null?`<div class="g"><div class="l">Total trim</div><div class="v" style="color:${Math.abs(L['06']+(L['07']||0))>10?'var(--bad)':'var(--accent)'}">${(L['06']+(L['07']||0)).toFixed(1)}<span class="u">%</span></div></div>`:'')
+   +(L['03']!=null?`<div class="g"><div class="l">Loop</div><div class="v" style="font-size:18px">${L['03']&2?'Closed':'Open'}</div></div>`:'');
+}
+function zoneAvg(g,rows,cols){let s=0,n=0;for(const r of rows)for(const c of cols){const v=g[r]?.[c];if(v!=null){s+=v;n++}}return n?s/n:null}
+function renderFindings(g){
+  const out=[],idle=zoneAvg(g,[0],[0,1]),cruise=zoneAvg(g,[2,3,4],[1,2,3]),high=zoneAvg(g,[5,6,7,8],[4,5,6,7]);
+  const allCng=[];S.cells.cng.forEach((row,r)=>row.forEach((x,c)=>{const v=cellMean(S.cells.cng,r,c);if(v!=null)allCng.push(v)}));
+  if(!allCng.length){$('findings').innerHTML='<li class="muted">Record both fuels to get a diagnosis.</li>';return}
+  const maxAbs=Math.max(...allCng.map(Math.abs));
+  if(idle!=null&&idle<-4)out.push(['warn',`Idle runs about ${(-idle).toFixed(0)}% rich on CNG. Lower the idle and low-load cells, or check the injector calibration (open time / offset) in the kit software.`]);
+  if(idle!=null&&idle>6)out.push(['bad',`Idle runs about ${idle.toFixed(0)}% lean on CNG. Check for a vacuum leak at the reducer's MAP hose, and check reducer pressure at idle. Then raise the idle cells.`]);
+  if(high!=null&&high>6)out.push(['bad',`Lean at high RPM/load (+${high.toFixed(0)}%). The reducer pressure is probably dropping or the injector nozzles are too small. Check the gas filter, then the reducer output pressure under load, before adding more map.`]);
+  if(high!=null&&high<-6)out.push(['warn',`Rich at high load (${high.toFixed(0)}%). The nozzles may be oversized. Reduce the high-load cells.`]);
+  if(cruise!=null&&Math.abs(cruise)<=3)out.push(['ok','Cruise region is well matched to petrol.']);
+  if(maxAbs>20)out.push(['bad','Some CNG trims go past ±20%. The factory ECU may soon set P0171/P0172 and turn on the check-engine light. Fix the hardware cause before fine-tuning the map.']);
+  if(S.live['0E']!=null&&S.fuel==='cng')out.push(['ok',`Timing advance currently ${S.live['0E'].toFixed(0)}°. CNG burns slower than petrol. If power is low with good trims, a timing advance processor may help, but fit only a type-approved unit.`]);
+  if(!out.length)out.push(['ok','CNG trims are within ±4% of petrol across recorded cells. The kit is well calibrated.']);
+  $('findings').innerHTML=out.map(([s,t])=>`<li class="sev-${s}">${t}</li>`).join('');
+}
+
+/* ======================= DTCs ======================= */
+const DTC_HINTS={P0171:'System too lean, bank 1. Very common on CNG: undersized nozzles, low reducer pressure or a dirty filter.',
+  P0174:'System too lean, bank 2. Same causes as P0171.',P0172:'System too rich, bank 1. Kit map too rich, or a reducer leaking down.',
+  P0300:'Random misfire. CNG needs a smaller spark-plug gap (≈0.7–0.8 mm) and healthy coils.',P0301:'Misfire, cylinder 1',P0302:'Misfire, cylinder 2',
+  P0303:'Misfire, cylinder 3',P0304:'Misfire, cylinder 4',P0420:'Catalyst efficiency low. Long lean or rich running can damage the converter.',
+  P0130:'O2 sensor circuit (B1S1)',P0134:'O2 sensor no activity (B1S1)'};
+function decodeDtc(hex){const t='PCBU'[parseInt(hex[0],16)>>2];return t+((parseInt(hex[0],16)&3).toString())+hex.slice(1)}
+async function readDtcs(){
+  const r=await cmd('03',5000);log('> 03  '+r);
+  let bytes=r.split('\n').map(l=>l.replace(/[^0-9A-F]/gi,'')).filter(l=>/^43/i.test(l)).map(l=>S.isCan?l.slice(4):l.slice(2)).join('');
+  const codes=[];for(let i=0;i+4<=bytes.length;i+=4){const h=bytes.slice(i,i+4).toUpperCase();if(h!=='0000')codes.push(decodeDtc(h))}
+  const clean=codes.filter(c=>/^[PCBU][0-3][0-9A-F]{3}$/.test(c));
+  $('dtcBox').innerHTML='<b>Fault codes:</b> '+(clean.length?'<ul class="findings">'+clean.map(c=>`<li><b>${c}</b> ${DTC_HINTS[c]||''}</li>`).join('')+'</ul>':'<span class="sev-ok">none stored</span>');
+}
+
+/* ======================= Wiring ======================= */
+async function connect(T,label){
+  try{setConn('Connecting…','warn');S.transport=T;await T.open();await initElm();setConn(label,'ok');connected(true);pollLoop()}
+  catch(e){log('! '+e.message);setConn('Failed','bad');try{await T.close()}catch(_){}S.transport=null;alert(e.message)}
+}
+$('btnSerial').onclick=()=>connect(new SerialTransport(),'USB/COM connected');
+$('btnBle').onclick=()=>connect(new BleTransport(),'BLE connected');
+$('btnDemo').onclick=()=>connect(new DemoTransport(),'Demo engine');
+$('btnDisconnect').onclick=async()=>{S.polling=false;S.recording=false;await new Promise(r=>setTimeout(r,200));await S.transport?.close();S.transport=null;saveCells();connected(false);setConn('Disconnected');$('btnRec').textContent='● Start recording';$('recState').textContent='Idle';$('recState').className='pill'};
+$('btnRec').onclick=()=>{S.recording=!S.recording;$('btnRec').textContent=S.recording?'■ Stop recording':'● Start recording';if(!S.recording){saveCells();$('recState').textContent='Idle';$('recState').className='pill'}};
+$('fuelSeg').onclick=e=>{const f=e.target.dataset.fuel;if(!f)return;S.fuel=f;S.prevRpm=null;[...$('fuelSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.fuel===f))};
+$('btnReadDtc').onclick=()=>{const was=S.polling;S.polling=false;setTimeout(async()=>{try{await readDtcs()}catch(e){log('! '+e.message)}if(was)pollLoop()},300)};
+$('btnClear').onclick=()=>{if(confirm('Delete all recorded petrol and CNG data?')){S.cells={petrol:emptyGrid(),cng:emptyGrid()};saveCells();renderMaps()}};
+['minSamples','maxStep','smooth'].forEach(id=>$(id).onchange=renderMaps);
+$('btnCsv').onclick=()=>{
+  const g=correctionGrid();let csv='RPM\\Load%,'+LOAD_EDGES.slice(0,-1).map((l,c)=>`${l}-${Math.min(100,LOAD_EDGES[c+1])}`).join(',')+'\n';
+  g.forEach((row,r)=>csv+=`${RPM_EDGES[r]}-${RPM_EDGES[r+1]},`+row.map(v=>v==null?'':v.toFixed(1)).join(',')+'\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='cng-correction-map.csv';a.click();
+};
+renderMaps();renderGauges();
+</script>
+</body>
+</html>

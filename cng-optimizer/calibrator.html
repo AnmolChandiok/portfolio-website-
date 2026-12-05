@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNG Tune Lab · Optimizer Calibrator</title>
+<meta name="description" content="Calibration software for the CNG Tune Lab aftermarket CNG optimizer (timing-advance processor). Works with every brand through harness profiles and tooth-wheel auto-detect.">
+<style>
+  :root{--bg:#0d1014;--panel:#151a20;--panel2:#1b222a;--line:#27313b;--text:#e7ecf1;--muted:#8b98a5;
+    --accent:#3ddc97;--warn:#ffb547;--bad:#ff5d5d;--blue:#5aa9ff;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:20px} h1 small{display:block;font-size:13px;color:var(--muted);font-weight:400}
+  h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  nav a{color:var(--blue);text-decoration:none;font-size:14px;margin-right:14px}
+  main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:18px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px} @media(max-width:950px){.grid2{grid-template-columns:1fr}}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--muted)} button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#06281a;border-color:var(--accent);font-weight:600}
+  button.danger{border-color:var(--bad);color:var(--bad)}
+  .pill{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .pill.ok{color:var(--accent);border-color:var(--accent)} .pill.bad{color:var(--bad);border-color:var(--bad)} .pill.warn{color:var(--warn);border-color:var(--warn)}
+  .gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .g{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  .g .l{font-size:12px;color:var(--muted)} .g .v{font:600 22px/1.2 var(--mono)}
+  .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 16px}
+  .form label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+  input,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font:inherit}
+  table.map{border-collapse:collapse;font:13px var(--mono);width:100%}
+  table.map th,table.map td{border:1px solid var(--line);text-align:center;padding:0}
+  table.map th{color:var(--muted);font-weight:500;background:var(--panel2);padding:6px}
+  table.map td input{width:100%;border:0;border-radius:0;background:transparent;text-align:center;font:inherit;padding:7px 2px}
+  table.map td.cur{outline:2px solid #fff;outline-offset:-2px}
+  .log{font:12px/1.45 var(--mono);background:#0a0c0f;border:1px solid var(--line);border-radius:8px;padding:10px;height:170px;overflow:auto;color:#9fb0bf;white-space:pre-wrap}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .notice{border-left:3px solid var(--warn);padding:10px 14px;background:#1f1a10;border-radius:6px;font-size:13px}
+  .wire{font:13px var(--mono);background:var(--panel2);border-radius:8px;padding:10px 12px;white-space:pre;overflow-x:auto;border:1px solid var(--line)}
+  .steps{margin:0;padding-left:20px} .steps li{margin:5px 0}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CNG Tune Lab · Optimizer Calibrator <small>Aftermarket CNG timing-advance processor, one box with a harness per car</small></h1>
+    <nav><a href="./">← Fuel-trim analyzer (OBD-II)</a><a href="https://github.com/AnmolChandiok/portfolio-website-/tree/claude/eloquent-hopper-w5nvjz/cng-optimizer" target="_blank" rel="noopener">Firmware & hardware docs</a></nav>
+  </div>
+  <div class="row">
+    <span id="conn" class="pill">Not connected</span>
+    <button id="bConnect" class="primary">Connect optimizer (USB)</button>
+    <button id="bDemo">Demo optimizer</button>
+    <button id="bDisc" class="danger" disabled>Disconnect</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>1 · Vehicle & harness</h2>
+    <div class="row">
+      <label class="small muted">Brand / engine family
+        <select id="profile" style="min-width:320px"></select></label>
+      <button id="bScan" disabled>Auto-detect tooth wheel (engine idling)</button>
+      <span id="scanRes" class="small muted"></span>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div><div class="small muted" style="margin-bottom:6px">Harness & wiring for this profile</div><div id="wiring" class="wire"></div></div>
+      <div><div class="small muted" style="margin-bottom:6px">Fitting checklist</div>
+        <ol class="steps small">
+          <li>Battery negative off. Find the crank sensor connector (and the cam connector if you'll shift cam) using the vehicle's service manual.</li>
+          <li>Confirm the sensor type with a multimeter. 2 wires with about 300–1500 Ω across them is <b>VR</b>. 3 wires with 5 V or 12 V supply is <b>Hall</b>.</li>
+          <li>Plug the T-harness <i>between</i> the sensor and the factory loom. Never cut the factory wires.</li>
+          <li>Connect the gas-sense wire to the CNG kit's <b>gas solenoid +12 V</b>. That gives an "on gas" signal for every kit brand.</li>
+          <li>Connect the load wire to the MAP or TPS signal, then ignition +12 V and ground.</li>
+          <li>Start on petrol. The status LED should blink (synced). Run <b>Auto-detect</b> and confirm the tooth wheel.</li>
+          <li>Set the timing-light test to 5° on gas at idle and confirm the timing mark moves by 5°.</li>
+        </ol></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Live</h2>
+    <div class="gauges" id="gauges"></div>
+    <div class="row" style="margin-top:12px">
+      <label class="small muted">Timing-light test advance °
+        <input id="testDeg" type="number" value="5" min="0" max="12" step="0.5" style="width:80px"></label>
+      <button id="bTest" disabled>Start test</button>
+      <button id="bTestOff" disabled>Stop test</button>
+      <button id="bCam" disabled>Re-learn cam</button>
+      <span id="demoCtl" class="row small" style="display:none">
+        <label class="muted"><input type="checkbox" id="demoGas" checked> demo: kit on gas</label>
+      </span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>3 · Settings</h2>
+      <div class="form" id="form"></div>
+      <div class="row" style="margin-top:14px">
+        <button id="bWriteCfg" disabled>Write settings</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Device log</h2>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>4 · CNG advance map (° added on gas)</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="small muted">Preset <select id="preset">
+        <option value="">Choose…</option>
+        <option value="safe">Conservative start (max 4°)</option>
+        <option value="typical">Typical sequential CNG (max 8°)</option>
+        <option value="zero">All zero (box acts transparent)</option>
+      </select></label>
+      <button id="bReadMap" disabled>Read from device</button>
+      <button id="bWriteMap" disabled class="primary">Write map</button>
+      <button id="bSave" disabled>Save to flash</button>
+      <button id="bExport">Export JSON</button>
+      <label class="small muted" style="flex-direction:row">Import <input id="fImport" type="file" accept=".json" style="width:200px"></label>
+    </div>
+    <div style="overflow-x:auto" id="mapWrap"></div>
+    <p class="muted small">Values are interpolated between cells. The live cell is outlined. Advance only applies while the kit is on gas, between the min and max RPM, and is capped by "Max advance". Raise it 1–2° at a time. Listen for pinging (knock) under load uphill in a high gear, and back off by 2° if you hear any.</p>
+  </section>
+
+  <section class="panel notice">
+    <b>Safety & approval.</b> The box is fail-safe: a normally-closed relay passes the original sensor signals whenever it is unpowered, out of sync, in petrol mode or faulty. Even so, too much advance causes knock that can damage pistons. To sell or fit this commercially in India, the CNG retrofit (including any timing processor) needs type approval under CMVR (ARAI / ICAT testing), and the RC must carry the CNG endorsement. Treat this build as R&D on a test vehicle until it is certified.
+  </section>
+</main>
+
+<script>
+/* ===================== Harness profiles ===================== */
+/* Tooth wheel shown is the usual one for that ECU family. Always confirm with Auto-detect before driving. */
+const PROFILES=[
+  {id:'auto',name:'Unknown / any car: auto-detect',teeth:60,missing:2,crank:'VR or Hall',cam:'Hall',note:'Use Auto-detect, then pick the matching wheel.'},
+  {id:'bosch602',name:'Bosch / Continental / Delphi ECUs: 60-2 wheel',teeth:60,missing:2,crank:'VR (2-wire) or Hall (3-wire)',cam:'Hall 3-wire',
+   note:'The most common wheel in petrol cars (most Hyundai/Kia, Tata, Mahindra, VW/Skoda, Renault/Nissan, Fiat, GM, Ford). Confirm with Auto-detect.'},
+  {id:'denso362',name:'Denso-type ECUs: 36-2 wheel',teeth:36,missing:2,crank:'VR or MRE/Hall',cam:'VR or Hall',
+   note:'Common on many Toyota-family engines. Confirm with Auto-detect.'},
+  {id:'w361',name:'36-1 wheel',teeth:36,missing:1,crank:'VR or Hall',cam:'Hall',note:'Older Ford EEC and various aftermarket systems.'},
+  {id:'w241',name:'24-1 wheel',teeth:24,missing:1,crank:'Hall',cam:'Hall',note:'Some small engines and motorcycles.'},
+  {id:'w121',name:'12-1 wheel',teeth:12,missing:1,crank:'Hall',cam:'Hall',note:'Low-resolution wheels: expect slightly more timing jitter.'},
+  {id:'custom',name:'Custom N-M wheel (enter below)',teeth:60,missing:2,crank:'—',cam:'—',note:'Set teeth / missing in Settings.'},
+];
+const MAIN_CONNECTOR=`Optimizer main connector (12-pin, e.g. Molex MX150 / Deutsch DT)
+ 1  +12V ignition (fused 2A)        7  Crank OUT +  → ECU crank +
+ 2  Ground (engine block)           8  Crank OUT −  → ECU crank − (VR) / NC (Hall)
+ 3  Crank IN +   ← sensor signal    9  Cam OUT      → ECU cam signal
+ 4  Crank IN −   ← sensor − (VR)   10  Gas sense    ← kit gas solenoid +12V
+ 5  Cam IN       ← sensor signal   11  Load IN      ← MAP or TPS signal (0–5V)
+ 6  Sensor GND (shield)            12  Spare / CAN-H for future
+`;
+function wiringFor(p){
+  const vr=/VR/.test(p.crank);
+  return MAIN_CONNECTOR+`
+Vehicle T-harness for ${p.name}
+ Crank sensor: ${p.crank}
+   ${vr?'VR: sensor + → pin 3, sensor − → pin 4; ECU side + ← pin 7, − ← pin 8 (both wires go through the relay)':''}
+   ${/Hall/.test(p.crank)?'Hall: 5V/12V supply passes straight through; signal → pin 3; ECU signal ← pin 7; GND → pin 6':''}
+ Cam sensor: ${p.cam}. Signal → pin 5, ECU cam ← pin 9 (only when "Cam shift" is on)
+ Wheel: ${p.teeth}-${p.missing}. ${p.note}`;
+}
+
+/* ===================== Device connection ===================== */
+const $=id=>document.getElementById(id);
+const st={port:null,reader:null,demo:null,lines:[],waiters:[],cfg:{},map:[],axisR:[1000,1500,2000,2500,3000,3500,4000,5000,6000],axisL:[0,25,50,75,100],live:{}};
+function log(s){const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>20000)l.textContent=l.textContent.slice(-15000);l.scrollTop=l.scrollHeight}
+function setConn(t,c){$('conn').textContent=t;$('conn').className='pill '+(c||'')}
+function enable(on){['bScan','bTest','bTestOff','bCam','bWriteCfg','bReadMap','bWriteMap','bSave','bDisc'].forEach(i=>$(i).disabled=!on);
+  $('bConnect').disabled=on;$('bDemo').disabled=on}
+
+function onLine(line){
+  line=line.trim();if(!line)return;
+  if(line.startsWith('LIVE ')){st.live=kv(line.slice(5));renderLive();return}
+  log('< '+line);
+  if(line.startsWith('CFG ')){st.cfg=kv(line.slice(4));fillForm()}
+  else if(line.startsWith('AXIS rpm'))st.axisR=line.split(' ').slice(2).map(Number);
+  else if(line.startsWith('AXIS load'))st.axisL=line.split(' ').slice(2).map(Number);
+  else if(line.startsWith('MAP ')){const p=line.split(' ');st.map[+p[1]]=p.slice(2).map(Number)}
+  else if(line==='END')renderMap();
+  else if(line.startsWith('SCAN ')){
+    const r=kv(line.slice(5));
+    $('scanRes').innerHTML=+r.guessMissing>0?`Detected <b>${r.guessWheel}</b> wheel (${r.teethSeen} teeth seen, gap ratio ${r.gapRatio}). <button id="bApplyScan">Use it</button>`:'No gap found. Is the engine running, and is the crank wired?';
+    const b=$('bApplyScan');if(b)b.onclick=async()=>{const [n,m]=r.guessWheel.split('-');await send('SET teeth '+n);await send('SET missing '+m);await send('GET')};
+  }
+  const w=st.waiters.shift();if(w&&(line.startsWith('OK')||line.startsWith('ERR')||line==='END'||line.startsWith('SCAN')||line.startsWith('INFO')))w(line);else if(w)st.waiters.unshift(w);
+}
+function kv(s){const o={};s.split(' ').forEach(p=>{const i=p.indexOf('=');if(i>0)o[p.slice(0,i)]=p.slice(i+1)});return o}
+
+async function send(cmd){
+  log('> '+cmd);
+  const done=new Promise(res=>{st.waiters.push(res);setTimeout(()=>res('TIMEOUT'),2000)});
+  if(st.demo)st.demo.rx(cmd);
+  else{const w=st.port.writable.getWriter();await w.write(new TextEncoder().encode(cmd+'\n'));w.releaseLock()}
+  return done;
+}
+async function connectSerial(){
+  if(!('serial' in navigator))return alert('Web Serial needs Chrome or Edge on a computer, or Chrome on Android.');
+  try{
+    st.port=await navigator.serial.requestPort();await st.port.open({baudRate:115200});
+    st.reader=st.port.readable.getReader();setConn('Optimizer connected','ok');enable(true);
+    (async()=>{let buf='';const dec=new TextDecoder();
+      try{for(;;){const{value,done}=await st.reader.read();if(done)break;buf+=dec.decode(value);let i;while((i=buf.indexOf('\n'))>=0){onLine(buf.slice(0,i));buf=buf.slice(i+1)}}}catch(e){}})();
+    await afterConnect();
+  }catch(e){log('! '+e.message);setConn('Failed','bad')}
+}
+async function afterConnect(){await send('INFO');await send('GET');await send('LIVE on')}
+async function disconnect(){
+  try{await send('LIVE off')}catch(e){}
+  if(st.demo){st.demo.stop();st.demo=null;$('demoCtl').style.display='none'}
+  else{try{await st.reader.cancel()}catch(e){}try{await st.port.close()}catch(e){}}
+  enable(false);setConn('Not connected');
+}
+
+/* ===================== Demo optimizer (speaks the real protocol) ===================== */
+class DemoDevice{
+  constructor(){
+    this.cfg={teeth:60,missing:2,enabled:1,gasActiveHigh:1,camMode:1,minRpm:1200,maxRpm:6000,maxAdv:12,ramp:0.5,loadVmin:400,loadVmax:4500,divider:1515,loadSource:1};
+    this.map=[[0,0,0,0,0],[2,2,2,1,1],[4,4,3,2,2],[5,5,4,3,2],[6,6,5,4,3],[6,6,5,4,3],[6,6,5,4,3],[5,5,4,3,2],[4,4,3,2,2]];
+    this.live=false;this.t=0;this.adv=0;this.test=-1;
+    this.timer=setInterval(()=>this.tick(),100);
+  }
+  out(s){setTimeout(()=>s.split('\n').forEach(onLine),15)}
+  rx(c){
+    const [cmd,...a]=c.trim().split(' ');const C=cmd.toUpperCase();
+    if(C==='INFO')this.out('INFO fw=1.0.0-demo board=esp32 rpmBins=9 loadBins=5');
+    else if(C==='GET'){const c=this.cfg;this.out(`CFG teeth=${c.teeth} missing=${c.missing} enabled=${c.enabled} gasActiveHigh=${c.gasActiveHigh} camMode=${c.camMode} minRpm=${c.minRpm} maxRpm=${c.maxRpm} maxAdv=${(+c.maxAdv).toFixed(1)} ramp=${(+c.ramp).toFixed(1)} loadVmin=${c.loadVmin} loadVmax=${c.loadVmax} divider=${c.divider} loadSource=${c.loadSource}\nAXIS rpm 1000 1500 2000 2500 3000 3500 4000 5000 6000\nAXIS load 0 25 50 75 100\n`+this.map.map((r,i)=>`MAP ${i} `+r.map(v=>v.toFixed(1)).join(' ')).join('\n')+'\nEND')}
+    else if(C==='SET'){if(a[0] in this.cfg){this.cfg[a[0]]=+a[1];this.out('OK')}else this.out('ERR bad key/value')}
+    else if(C==='MAP'){this.map[+a[0]][+a[1]]=Math.round(+a[2]*2)/2;this.out('OK')}
+    else if(C==='SAVE')this.out('OK saved');
+    else if(C==='LIVE'){this.live=a[0]!=='off';this.out('OK')}
+    else if(C==='SCAN')this.out('SCAN teethSeen=58 gapRatio=3.0 guessMissing=2 guessWheel=60-2');
+    else if(C==='TEST'){this.test=a[0]==='off'?-1:+a[0];this.out('OK')}
+    else if(C==='CAMRELEARN')this.out('OK');
+    else this.out('ERR unknown command');
+  }
+  interp(rpm,load){
+    const R=st.axisR,L=st.axisL,f=(ax,v)=>{if(v<=ax[0])return[0,0];if(v>=ax[ax.length-1])return[ax.length-2,1];let i=0;while(v>=ax[i+1])i++;return[i,(v-ax[i])/(ax[i+1]-ax[i])]};
+    const[ri,rf]=f(R,rpm),[li,lf]=f(L,load),m=this.map;
+    const a=m[ri][li]*(1-lf)+m[ri][li+1]*lf,b=m[ri+1][li]*(1-lf)+m[ri+1][li+1]*lf;return a*(1-rf)+b*rf;
+  }
+  tick(){
+    this.t+=0.1;const ph=Math.floor(this.t/6)%5;
+    this.rpm=([850,1800,2600,3400,2200][ph])+Math.sin(this.t*2)*80;this.load=[18,35,55,80,40][ph]+Math.sin(this.t)*4;
+    const gas=$('demoGas').checked?1:0,c=this.cfg;
+    let tgt=0;if(this.test>=0)tgt=this.test;else if(c.enabled&&gas&&this.rpm>=c.minRpm&&this.rpm<=c.maxRpm)tgt=Math.min(c.maxAdv,this.interp(this.rpm,this.load));
+    const step=c.ramp*this.rpm/60*0.1;this.adv+=Math.max(-step,Math.min(step,tgt-this.adv));
+    if(this.live)onLine(`LIVE rpm=${Math.round(this.rpm)} load=${Math.round(this.load)} gas=${gas} sync=1 relay=${gas||this.test>=0||this.adv>0.01?1:0} adv=${this.adv.toFixed(1)} tgt=${tgt.toFixed(1)} teeth=58 gap=3.0 cam=1 err=0`);
+  }
+  stop(){clearInterval(this.timer)}
+}
+
+/* ===================== UI: live, form, map ===================== */
+function renderLive(){
+  const L=st.live,g=(l,v,c)=>`<div class="g"><div class="l">${l}</div><div class="v" style="${c?'color:'+c:''}">${v}</div></div>`;
+  $('gauges').innerHTML=g('RPM',L.rpm)+g('Load %',L.load)+g('Fuel',L.gas==='1'?'CNG':'Petrol',L.gas==='1'?'var(--accent)':'var(--blue)')
+   +g('Advance °',L.adv,'var(--accent)')+g('Target °',L.tgt)+g('Sync',L.sync==='1'?'OK':'—',L.sync==='1'?'var(--accent)':'var(--bad)')
+   +g('Relay',L.relay==='1'?'Processed':'Bypass')+g('Teeth / rev',L.teeth)+g('Gap ratio',L.gap)+g('Cam',L.cam==='1'?'Learned':'—')+g('Sync errors',L.err,+L.err>0?'var(--warn)':'');
+  document.querySelectorAll('table.map td').forEach(td=>td.classList.remove('cur'));
+  if(L.rpm){const ri=nearest(st.axisR,+L.rpm),li=nearest(st.axisL,+L.load);const td=document.querySelector(`td[data-r="${ri}"][data-c="${li}"]`);if(td)td.classList.add('cur')}
+}
+const nearest=(ax,v)=>ax.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(ax[b]-v)?i:b,0);
+const FIELDS=[
+  ['teeth','Wheel teeth (N, incl. missing)','number'],['missing','Missing teeth (M)','number'],
+  ['enabled','Optimizer enabled','bool'],['gasActiveHigh','Gas-sense active when','sel',[['1','+12 V present'],['0','grounded']]],
+  ['camMode','Cam signal','sel',[['1','Shift with crank (recommended)'],['0','Pass through unchanged']]],
+  ['minRpm','Advance from RPM','number'],['maxRpm','Advance up to RPM','number'],
+  ['maxAdv','Max advance ° (hard limit)','number'],['ramp','Ramp ° per revolution','number'],
+  ['loadSource','Load input','sel',[['1','MAP / TPS wire'],['0','None (use 50%)']]],
+  ['loadVmin','Sensor mV at 0% load (idle)','number'],['loadVmax','Sensor mV at 100% load (WOT)','number'],['divider','Input divider ×1000','number'],
+];
+function fillForm(){
+  $('form').innerHTML=FIELDS.map(([k,l,t,opts])=>{
+    const v=st.cfg[k]??'';
+    if(t==='bool')t='sel',opts=[['1','Yes'],['0','No']];
+    if(t==='sel')return `<label>${l}<select data-k="${k}">${opts.map(([ov,ol])=>`<option value="${ov}" ${String(+v)===ov?'selected':''}>${ol}</option>`).join('')}</select></label>`;
+    return `<label>${l}<input data-k="${k}" type="number" step="any" value="${v}"></label>`;
+  }).join('');
+}
+function renderMap(){
+  if(!st.map.length)st.map=st.axisR.map(()=>st.axisL.map(()=>0));
+  let h='<table class="map"><tr><th>RPM \\ Load %</th>'+st.axisL.map(l=>`<th>${l}</th>`).join('')+'</tr>';
+  st.map.forEach((row,r)=>{h+=`<tr><th>${st.axisR[r]}</th>`+row.map((v,c)=>`<td data-r="${r}" data-c="${c}" style="${heat(v)}"><input value="${(+v).toFixed(1)}" data-r="${r}" data-c="${c}"></td>`).join('')+'</tr>'});
+  $('mapWrap').innerHTML=h+'</table>';
+  $('mapWrap').querySelectorAll('input').forEach(inp=>inp.onchange=()=>{let v=Math.max(0,Math.min(20,Math.round(+inp.value*2)/2||0));st.map[+inp.dataset.r][+inp.dataset.c]=v;renderMap()});
+}
+function heat(v){const a=Math.min(1,v/12);return `background:rgba(61,220,151,${0.08+a*0.55})`}
+const PRESETS={
+  safe:   [[0,0,0,0,0],[2,2,2,1,1],[3,3,2,2,1],[4,4,3,2,2],[4,4,3,2,2],[4,4,3,2,2],[4,4,3,2,2],[3,3,2,2,1],[2,2,2,1,1]],
+  typical:[[0,0,0,0,0],[4,4,3,2,2],[6,6,5,4,3],[7,7,6,5,4],[8,8,7,5,4],[8,8,7,5,4],[8,7,6,5,4],[7,6,5,4,3],[6,5,4,3,2]],
+  zero:   Array.from({length:9},()=>[0,0,0,0,0]),
+};
+
+/* ===================== Wiring up ===================== */
+$('profile').innerHTML=PROFILES.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+$('profile').onchange=async()=>{const p=PROFILES.find(x=>x.id===$('profile').value);$('wiring').textContent=wiringFor(p);
+  if(p.id!=='auto'&&p.id!=='custom'&&!$('bScan').disabled&&confirm(`Write wheel ${p.teeth}-${p.missing} to the optimizer?`)){await send('SET teeth '+p.teeth);await send('SET missing '+p.missing);await send('GET')}};
+$('wiring').textContent=wiringFor(PROFILES[0]);
+$('bConnect').onclick=connectSerial;
+$('bDemo').onclick=async()=>{st.demo=new DemoDevice();setConn('Demo optimizer','ok');enable(true);$('demoCtl').style.display='';await afterConnect()};
+$('bDisc').onclick=disconnect;
+$('bScan').onclick=()=>send('SCAN');
+$('bTest').onclick=()=>send('TEST '+$('testDeg').value);
+$('bTestOff').onclick=()=>send('TEST off');
+$('bCam').onclick=()=>send('CAMRELEARN');
+$('bWriteCfg').onclick=async()=>{for(const el of $('form').querySelectorAll('[data-k]')){if(String(st.cfg[el.dataset.k])!==el.value&&+st.cfg[el.dataset.k]!==+el.value)await send(`SET ${el.dataset.k} ${el.value}`)}await send('GET')};
+$('bReadMap').onclick=()=>send('GET');
+$('bWriteMap').onclick=async()=>{for(let r=0;r<st.map.length;r++)for(let c=0;c<st.map[r].length;c++)await send(`MAP ${r} ${c} ${st.map[r][c]}`);await send('GET')};
+$('bSave').onclick=()=>send('SAVE');
+$('preset').onchange=()=>{const p=PRESETS[$('preset').value];if(p){st.map=p.map(r=>r.slice());renderMap()}};
+$('bExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cfg:st.cfg,axisRpm:st.axisR,axisLoad:st.axisL,map:st.map},null,1)],{type:'application/json'}));a.download='cng-optimizer-map.json';a.click()};
+$('fImport').onchange=async e=>{const j=JSON.parse(await e.target.files[0].text());if(j.map){st.map=j.map;renderMap()}if(j.cfg){st.cfg=j.cfg;fillForm()}};
+renderMap();fillForm();renderLive();
+</script>
+</body>
+</html>
