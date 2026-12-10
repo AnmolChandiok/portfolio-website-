@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CNG Tune Lab · Optimizer Calibrator</title>
-<meta name="claude:search" content="Calibration software for an aftermarket CNG timing-advance optimizer box. You pick a vehicle harness profile, auto-detect the crank tooth wheel, edit an RPM by load advance map, watch live engine data and run a timing-light test over USB. Dark tuning-software look with an editable heat-map grid; includes a demo device.">
+<meta name="claude:search" content="Calibration software for an aftermarket CNG timing-advance optimizer box. You pick a vehicle harness profile, auto-detect the crank tooth wheel, edit an RPM by load advance map, watch live engine data and run a timing-light test over USB, and connect the car ECU through OBD-II to cross-check and auto-tune the map from knock retard. Dark tuning-software look with an editable heat-map grid; includes a demo device.">
 <meta name="description" content="Calibration software for the CNG Tune Lab aftermarket CNG optimizer (timing-advance processor). Works with every brand through harness profiles and tooth-wheel auto-detect.">
 <style>
   :root{--bg:#0d1014;--panel:#151a20;--panel2:#1b222a;--line:#27313b;--text:#e7ecf1;--muted:#8b98a5;
@@ -96,6 +96,46 @@
     </div>
   </section>
 
+  <section class="panel" id="obdPanel">
+    <h2>2b · Car ECU via OBD-II: cross-check & auto-calibration</h2>
+    <div class="row">
+      <span id="obdConn" class="pill">OBD not connected</span>
+      <button id="bObdSerial">Connect OBD (USB / COM)</button>
+      <button id="bObdBle">Connect OBD (Bluetooth LE)</button>
+      <button id="bObdDemo">Demo car ECU</button>
+      <button id="bObdDisc" class="danger" disabled>Disconnect OBD</button>
+      <button id="bObdDtc" disabled>Read ECU fault codes</button>
+    </div>
+    <p class="muted small" style="margin:8px 0 0">Plug any ELM327 adapter into the car's OBD port at the same time as the optimizer. The calibrator reads the car ECU's own RPM, load, MAP, ignition timing, fuel trims and fault codes. It uses them to check the optimizer's wiring and settings, and to tune the advance map from what the ECU reports, including knock retard.</p>
+    <div class="gauges" id="obdGauges" style="margin-top:12px"></div>
+    <div class="grid2" style="margin-top:14px">
+      <div>
+        <div class="small muted" style="margin-bottom:6px">Cross-checks</div>
+        <ul class="steps small" id="obdChecks" style="list-style:none;padding-left:0"><li class="muted">Connect the car ECU to run checks.</li></ul>
+        <div id="obdDtcBox" class="small"></div>
+      </div>
+      <div>
+        <div class="small muted" style="margin-bottom:6px">Calibration drive</div>
+        <div class="row">
+          <label class="small muted">Fuel <select id="obdFuel"><option value="auto">Auto (optimizer gas sense)</option><option value="petrol">Petrol</option><option value="cng">CNG</option></select></label>
+          <button id="bObdRec" disabled>● Record</button>
+          <button id="bObdClear">Clear</button>
+          <span id="obdRecState" class="pill">Idle</span>
+        </div>
+        <ol class="steps small">
+          <li>Drive about 10 minutes on <b>petrol</b> to record the ECU's baseline timing for each map cell.</li>
+          <li>Switch the kit to <b>CNG</b> with the optimizer running and drive the same roads.</li>
+          <li>Where the ECU pulls timing on CNG compared with petrol, that's knock retard, so the advance goes down. Where it doesn't and fuelling is healthy, the advance goes up 1° at a time.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="row" style="margin:14px 0 8px;justify-content:space-between">
+      <div class="small muted">Suggested advance map from ECU data (current → suggested °). Cell colour: <span style="color:var(--bad)">knock: reduce</span> · <span style="color:var(--accent)">safe to add</span> · <span style="color:var(--warn)">hold: fix fuelling first</span></div>
+      <button id="bApplySug" class="primary" disabled>Apply suggestions to map</button>
+    </div>
+    <div style="overflow-x:auto" id="sugWrap"></div>
+  </section>
+
   <div class="grid2">
     <section class="panel">
       <h2>3 · Settings</h2>
@@ -130,7 +170,7 @@
   </section>
 
   <section class="panel notice">
-    <b>Safety & approval.</b> The box is fail-safe: a normally-closed relay passes the original sensor signals whenever it is unpowered, out of sync, in petrol mode or faulty. Even so, too much advance causes knock that can damage pistons. To sell or fit this commercially in India, the CNG retrofit (including any timing processor) needs type approval under CMVR (ARAI / ICAT testing), and the RC must carry the CNG endorsement. Treat this build as R&D on a test vehicle until it is certified.
+    <b>Safety & approval.</b> ECU-based suggestions only change the map by 1° up or 2° and more down per pass, and are never written until you click Write map. The box is fail-safe: a normally-closed relay passes the original sensor signals whenever it is unpowered, out of sync, in petrol mode or faulty. Even so, too much advance causes knock that can damage pistons. To sell or fit this commercially in India, the CNG retrofit (including any timing processor) needs type approval under CMVR (ARAI / ICAT testing), and the RC must carry the CNG endorsement. Treat this build as R&D on a test vehicle until it is certified.
   </section>
 </main>
 
@@ -246,8 +286,8 @@ class DemoDevice{
     const a=m[ri][li]*(1-lf)+m[ri][li+1]*lf,b=m[ri+1][li]*(1-lf)+m[ri+1][li+1]*lf;return a*(1-rf)+b*rf;
   }
   tick(){
-    this.t+=0.1;const ph=Math.floor(this.t/6)%5;
-    this.rpm=([850,1800,2600,3400,2200][ph])+Math.sin(this.t*2)*80;this.load=[18,35,55,80,40][ph]+Math.sin(this.t)*4;
+    this.t+=0.1;const P=[[850,18],[1500,25],[2000,50],[2500,25],[2500,75],[3000,50],[3000,75],[3500,25],[3500,100],[2000,25],[4000,75],[1500,50]],ph=P[Math.floor(this.t/3)%P.length];
+    this.rpm=ph[0]+Math.sin(this.t*2)*60;this.load=Math.max(0,Math.min(100,ph[1]+Math.sin(this.t)*3));
     const gas=$('demoGas').checked?1:0,c=this.cfg;
     let tgt=0;if(this.test>=0)tgt=this.test;else if(c.enabled&&gas&&this.rpm>=c.minRpm&&this.rpm<=c.maxRpm)tgt=Math.min(c.maxAdv,this.interp(this.rpm,this.load));
     const step=c.ramp*this.rpm/60*0.1;this.adv+=Math.max(-step,Math.min(step,tgt-this.adv));
@@ -297,6 +337,168 @@ const PRESETS={
   zero:   Array.from({length:9},()=>[0,0,0,0,0]),
 };
 
+/* ===================== Car ECU over OBD-II (ELM327) ===================== */
+const OBD_PIDS={'03':b=>b[0],'04':b=>b[0]*100/255,'05':b=>b[0]-40,'06':b=>(b[0]-128)*100/128,'07':b=>(b[0]-128)*100/128,
+  '0B':b=>b[0],'0C':b=>(b[0]*256+b[1])/4,'0E':b=>b[0]/2-64,'0F':b=>b[0]-40};
+const OBD_FAST=['0C','04','0B','0E','06','07','03'],OBD_SLOW=['05','0F'];
+const obd={T:null,polling:false,isCan:false,live:{},unsup:new Set(),rec:false,cells:null,pairs:[],rpmErr:[],prevRpm:null,dtcs:null};
+const MIN_N=5;
+function obdGrid(){return st.axisR.map(()=>st.axisL.map(()=>({pn:0,pt:0,cn:0,ct:0,cmin:99,tn:0,ts:0})))}
+obd.cells=obdGrid();
+
+class ElmSerial{
+  async open(){if(!('serial' in navigator))throw new Error('Web Serial needs Chrome or Edge.');
+    this.port=await navigator.serial.requestPort();await this.port.open({baudRate:38400});
+    this.reader=this.port.readable.getReader();this.buf='';const dec=new TextDecoder();
+    (async()=>{try{for(;;){const{value,done}=await this.reader.read();if(done)break;this.buf+=dec.decode(value)}}catch(e){}})()}
+  async write(s){const w=this.port.writable.getWriter();await w.write(new TextEncoder().encode(s));w.releaseLock()}
+  async close(){try{await this.reader.cancel()}catch(e){}try{await this.port.close()}catch(e){}}
+}
+class ElmBle{
+  async open(){if(!navigator.bluetooth)throw new Error('Web Bluetooth is not available in this browser.');
+    const sv=[0xfff0,0xffe0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+    this.dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:sv});
+    const g=await this.dev.gatt.connect();this.buf='';
+    for(const u of sv){let s;try{s=await g.getPrimaryService(u)}catch(e){continue}
+      const ch=await s.getCharacteristics();this.tx=ch.find(c=>c.properties.write||c.properties.writeWithoutResponse);const rx=ch.find(c=>c.properties.notify);
+      if(this.tx&&rx){await rx.startNotifications();rx.addEventListener('characteristicvaluechanged',e=>{this.buf+=new TextDecoder().decode(e.target.value)});return}}
+    throw new Error('No ELM327 serial service found on this device.')}
+  async write(s){const d=new TextEncoder().encode(s);this.tx.properties.writeWithoutResponse?await this.tx.writeValueWithoutResponse(d):await this.tx.writeValue(d)}
+  async close(){try{this.dev.gatt.disconnect()}catch(e){}}
+}
+/* Demo ECU: follows the demo optimizer's engine. Its knock control pulls timing when
+   optimizer advance exceeds what the engine tolerates on CNG (less at high load). */
+class ElmDemo{
+  async open(){this.buf='';this.t=0}
+  state(){const d=st.demo;this.t+=0.05;
+    const rpm=d?d.rpm:1800+Math.sin(this.t)*900,load=d?d.load:45+Math.sin(this.t*.7)*30,adv=d?d.adv:0,gas=d?$('demoGas').checked:false;
+    const base=10+rpm/400-load*0.12, limit=10-load*0.07-(rpm>3000?0.5:0);
+    const retard=gas?Math.max(0,adv-limit)*2.5:0;
+    const trim=gas?(-4+load*0.15):1.2;
+    return{rpm,load,map:25+load*0.7,timing:base-retard+(Math.random()-.5)*0.4,trim:trim+(Math.random()-.5)*2}}
+  async write(s){const c=s.trim().toUpperCase();let out='OK';
+    if(c.startsWith('AT'))out=c==='ATZ'?'ELM327 v1.5 (demo ECU)':c==='ATDPN'?'A6':'OK';
+    else if(c==='03')out='43 00';
+    else{const pid=c.slice(2,4),x=this.state(),hx=n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0').toUpperCase();
+      const v={'00':'BE 3F B8 13','03':'02 00','04':hx(x.load*2.55),'05':hx(90+40),'06':hx(x.trim*0.4*1.28+128),'07':hx(x.trim*0.6*1.28+128),
+        '0B':hx(x.map),'0C':hx(Math.round(x.rpm*4)>>8)+' '+hx(Math.round(x.rpm*4)&255),'0E':hx((x.timing+64)*2),'0F':hx(35+40)}[pid];
+      out=v?'41 '+pid+' '+v:'NO DATA'}
+    setTimeout(()=>{this.buf+=out+'\r\r>'},12)}
+  async close(){}
+}
+async function obdCmd(c,timeout=2500){
+  const T=obd.T;T.buf='';await T.write(c+'\r');const t0=performance.now();
+  while(!T.buf.includes('>')){if(performance.now()-t0>timeout)throw new Error('OBD timeout on '+c);await new Promise(r=>setTimeout(r,8))}
+  return T.buf.replace('>','').replace(/\r/g,'\n').split('\n').map(s=>s.trim()).filter(s=>s&&s!==c).join('\n');
+}
+function obdParse(pid,resp){
+  const line=resp.split('\n').find(l=>l.replace(/\s/g,'').toUpperCase().startsWith('41'+pid));if(!line)return null;
+  const hex=line.replace(/\s/g,'').slice(4),bytes=[];for(let i=0;i+2<=hex.length;i+=2)bytes.push(parseInt(hex.slice(i,i+2),16));
+  return !bytes.length||bytes.some(isNaN)?null:OBD_PIDS[pid](bytes);
+}
+function decodeDtc(h){const n=parseInt(h[0],16);return 'PCBU'[n>>2]+(n&3)+h.slice(1).toUpperCase()}
+function parseDtcResponse(resp,isCan){
+  const hex=resp.split('\n').map(l=>l.replace(/[^0-9A-F]/gi,'')).filter(l=>/^43/i.test(l)).map(l=>isCan?l.slice(4):l.slice(2)).join('');
+  const out=[];for(let i=0;i+4<=hex.length;i+=4){const h=hex.slice(i,i+4);if(h!=='0000')out.push(decodeDtc(h))}
+  return out.filter(c=>/^[PCBU][0-3][0-9A-F]{3}$/.test(c));
+}
+const OPT_DTC=[[/^P033[5-9]$/,'Crank sensor circuit: check the optimizer crank wiring and the relay contacts.'],
+  [/^P034[0-9]$/,'Cam sensor circuit: check the cam T-harness, or set "Cam signal" to pass through.'],
+  [/^P001[6-9]$/,'Crank/cam correlation: the cam is not shifted with the crank. Turn "Cam shift" on and re-learn cam.'],
+  [/^P03(2[5-9]|3[0-4])$/,'Knock sensor: reduce advance before continuing.'],
+  [/^P030[0-9]$/,'Misfire: on CNG use a 0.7–0.8 mm plug gap; too much advance can also misfire.'],
+  [/^P017[1-5]$/,'Lean or rich: correct the CNG kit gas map (use the fuel-trim analyzer).']];
+async function obdConnect(T,label){
+  try{$('obdConn').textContent='Connecting…';$('obdConn').className='pill warn';obd.T=T;await T.open();
+    await obdCmd('ATZ',5000);for(const c of['ATE0','ATL0','ATS1','ATH0','ATSP0'])await obdCmd(c);
+    const r=await obdCmd('0100',8000);if(/UNABLE|ERROR|NO DATA/.test(r))throw new Error('Adapter is up but the car did not answer. Is the ignition ON?');
+    const dpn=await obdCmd('ATDPN');obd.isCan=/[6-9AB]$/i.test(dpn.trim());log('OBD connected, protocol '+dpn);
+    $('obdConn').textContent=label;$('obdConn').className='pill ok';obdEnable(true);obdPoll();
+  }catch(e){log('! OBD: '+e.message);$('obdConn').textContent='OBD failed';$('obdConn').className='pill bad';try{await T.close()}catch(_){}obd.T=null}
+}
+function obdEnable(on){$('bObdSerial').disabled=on;$('bObdBle').disabled=on;$('bObdDemo').disabled=on;$('bObdDisc').disabled=!on;$('bObdDtc').disabled=!on;$('bObdRec').disabled=!on}
+async function obdPoll(){
+  obd.polling=true;let i=0;
+  while(obd.polling){
+    for(const pid of OBD_FAST.concat(i%5===0?OBD_SLOW:[])){
+      if(!obd.polling)break;if(obd.unsup.has(pid))continue;
+      try{const v=obdParse(pid,await obdCmd('01'+pid));if(v===null)obd.unsup.add(pid);else obd.live[pid]=v}
+      catch(e){log('! '+e.message);await new Promise(r=>setTimeout(r,300))}
+    }
+    i++;obdSample();renderObd();
+  }
+}
+function obdIsGas(){const f=$('obdFuel').value;if(f!=='auto')return f==='cng';return st.live.gas==='1'}
+function obdLoadPct(){const L=obd.live;if(st.live.load!=null&&st.live.rpm)return +st.live.load;if(L['0B']!=null)return Math.max(0,Math.min(100,(L['0B']-20)/0.8));return L['04']??0}
+function obdSample(){
+  const L=obd.live;if(L['0C']==null)return;
+  const steady=obd.prevRpm==null||Math.abs(L['0C']-obd.prevRpm)<250;obd.prevRpm=L['0C'];
+  // cross-check optimizer vs ECU, only on steady readings (the two devices are sampled at slightly different moments)
+  const o={rpm:+st.live.rpm||0,load:+st.live.load||0},po=obd.prevOpt;obd.prevOpt=o;
+  const optSteady=po&&Math.abs(o.rpm-po.rpm)<100&&Math.abs(o.load-po.load)<3&&steady;
+  if(optSteady&&o.rpm>500&&L['0C']>500){obd.rpmErr.push(Math.abs(o.rpm-L['0C'])/L['0C']);if(obd.rpmErr.length>60)obd.rpmErr.shift()}
+  if(optSteady&&L['0B']!=null&&o.load>2&&o.load<98){
+    const vmin=+st.cfg.loadVmin||400,vmax=+st.cfg.loadVmax||4500;obd.pairs.push([L['0B'],vmin+(+st.live.load)*(vmax-vmin)/100]);if(obd.pairs.length>400)obd.pairs.shift()}
+  const rs=$('obdRecState');
+  if(!obd.rec)return;
+  const why=!steady?'transient':(L['05']!=null&&L['05']<70)?'engine cold':L['0E']==null?'no timing PID':'';
+  if(why){rs.textContent='Skipping: '+why;rs.className='pill warn';return}
+  const ri=nearest(st.axisR,L['0C']),li=nearest(st.axisL,obdLoadPct()),c=obd.cells[ri][li],gas=obdIsGas();
+  if(gas){c.cn++;c.ct+=L['0E'];c.cmin=Math.min(c.cmin,L['0E']);if(L['03']==null||(L['03']&2)){c.tn++;c.ts+=(L['06']||0)+(L['07']||0)}}
+  else{c.pn++;c.pt+=L['0E']}
+  rs.textContent='Recording '+(gas?'CNG':'petrol');rs.className='pill ok';
+}
+function loadFit(){
+  const P=obd.pairs;if(P.length<30)return null;
+  const n=P.length,mx=P.reduce((s,p)=>s+p[0],0)/n,my=P.reduce((s,p)=>s+p[1],0)/n;
+  let sxx=0,sxy=0;P.forEach(([x,y])=>{sxx+=(x-mx)**2;sxy+=(x-mx)*(y-my)});if(sxx<50)return null;
+  const b=sxy/sxx,a=my-b*mx;return{vmin:Math.round(a+b*20),vmax:Math.round(a+b*100),n};
+}
+function suggestion(r,c){
+  const x=obd.cells[r][c],cur=+(st.map[r]?.[c]??0),max=+st.cfg.maxAdv||12;
+  if(x.pn<MIN_N||x.cn<MIN_N)return{cur,sug:null};
+  const retard=x.pt/x.pn-x.ct/x.cn, trim=x.tn?x.ts/x.tn:0;
+  if(retard>=1.5)return{cur,sug:Math.max(0,cur-Math.max(2,Math.round(retard))),why:'knock',retard};
+  if(Math.abs(trim)>10)return{cur,sug:cur,why:'fuel',retard,trim};
+  const cap=Math.min(max,(PRESETS.typical[r]?.[c]??6)+2);
+  return{cur,sug:cur<cap?cur+1:cur,why:cur<cap?'add':'hold',retard};
+}
+function renderObd(){
+  const L=obd.live,g=(l,v,c)=>`<div class="g"><div class="l">${l}</div><div class="v" style="${c?'color:'+c:''}">${v}</div></div>`,f=(p,d=1)=>L[p]==null?'—':(+L[p]).toFixed(d);
+  $('obdGauges').innerHTML=g('ECU RPM',f('0C',0))+g('ECU load %',f('04',0))+g('MAP kPa',f('0B',0))+g('ECU timing °',f('0E'),'var(--accent)')
+    +g('STFT %',f('06'))+g('LTFT %',f('07'))+g('Coolant °C',f('05',0))+g('Intake °C',f('0F',0))+g('Fuel loop',L['03']==null?'—':(L['03']&2?'Closed':'Open'));
+  const ch=[];
+  if(obd.rpmErr.length>=10){const so=obd.rpmErr.slice().sort((a,b)=>a-b),e=so[so.length>>1]*100;
+    ch.push(e<3?['ok',`Optimizer RPM matches ECU RPM (median difference ${e.toFixed(1)}%). Tooth wheel setting confirmed.`]:['bad',`Optimizer RPM is off from ECU RPM by ${e.toFixed(0)}%. The tooth wheel (teeth/missing) setting is probably wrong. Run Auto-detect.`])}
+  else if(!st.live.rpm)ch.push(['muted','Connect the optimizer too, to cross-check RPM and the load input.']);
+  const fit=loadFit();
+  if(fit){const dv=Math.abs(fit.vmin-(+st.cfg.loadVmin))+Math.abs(fit.vmax-(+st.cfg.loadVmax));
+    ch.push(dv<300?['ok',`Load input calibration agrees with the ECU's MAP sensor (${fit.n} samples).`]:['warn',`Load input doesn't match the ECU's MAP. Measured: 0% = ${fit.vmin} mV, 100% = ${fit.vmax} mV. <button id="bApplyLoad">Apply to settings</button>`])}
+  if(L['05']!=null&&L['05']<70)ch.push(['warn',`Engine is cold (${L['05'].toFixed(0)} °C). Wait for 70 °C before recording.`]);
+  if(L['0F']!=null&&L['0F']>55)ch.push(['warn',`Intake air is hot (${L['0F'].toFixed(0)} °C). Knock risk is higher, so be conservative.`]);
+  if(obd.unsup.has('0E'))ch.push(['bad','This ECU does not report ignition timing (PID 0E), so knock-based auto-tuning is not available. Tune by ear and timing light.']);
+  $('obdChecks').innerHTML=ch.map(([s,t])=>`<li class="${s==='muted'?'muted':'sev-'+s}" style="color:${s==='ok'?'var(--accent)':s==='bad'?'var(--bad)':s==='warn'?'var(--warn)':''}">${t}</li>`).join('')||'<li class="muted">Collecting data…</li>';
+  const b=$('bApplyLoad');if(b)b.onclick=async()=>{await send('SET loadVmin '+fit.vmin);await send('SET loadVmax '+fit.vmax);obd.pairs=[];await send('GET')};
+  renderSug();
+}
+function renderSug(){
+  let h='<table class="map"><tr><th>RPM \\ Load %</th>'+st.axisL.map(l=>`<th>${l}</th>`).join('')+'</tr>',any=false;
+  st.axisR.forEach((rp,r)=>{h+=`<tr><th>${rp}</th>`;st.axisL.forEach((_,c)=>{const s=suggestion(r,c),x=obd.cells[r][c];
+    if(s.sug==null){h+=`<td class="muted" style="padding:7px 2px" title="petrol ${x.pn} / CNG ${x.cn} samples">${x.pn||x.cn?x.pn+'/'+x.cn:'·'}</td>`;return}
+    any=true;const col=s.why==='knock'?'rgba(255,93,93,.45)':s.why==='add'?'rgba(61,220,151,.35)':s.why==='fuel'?'rgba(255,181,71,.35)':'transparent';
+    h+=`<td data-why="${s.why}" style="background:${col};padding:7px 2px" title="ECU timing on CNG vs petrol: ${(-s.retard).toFixed(1)}°">${s.cur.toFixed(1)}→${s.sug.toFixed(1)}</td>`});h+='</tr>'});
+  $('sugWrap').innerHTML=h+'</table>';$('bApplySug').disabled=!any;
+}
+async function obdReadDtc(){
+  const was=obd.polling;obd.polling=false;await new Promise(r=>setTimeout(r,400));
+  try{const r=await obdCmd('03',5000);obd.dtcs=parseDtcResponse(r,obd.isCan);log('OBD 03 → '+(obd.dtcs.join(' ')||'none'));
+    $('obdDtcBox').innerHTML='<b>ECU fault codes:</b> '+(obd.dtcs.length?'<ul class="steps">'+obd.dtcs.map(c=>`<li><b>${c}</b> ${(OPT_DTC.find(([re])=>re.test(c))||[,''])[1]}</li>`).join('')+'</ul>':'<span style="color:var(--accent)">none stored</span>');
+  }catch(e){log('! '+e.message)}
+  if(was)obdPoll();
+}
+async function obdDisconnect(){obd.polling=false;obd.rec=false;await new Promise(r=>setTimeout(r,300));await obd.T?.close();obd.T=null;obdEnable(false);
+  $('obdConn').textContent='OBD not connected';$('obdConn').className='pill';$('bObdRec').textContent='● Record';$('obdRecState').textContent='Idle';$('obdRecState').className='pill'}
+
 /* ===================== Wiring up ===================== */
 $('profile').innerHTML=PROFILES.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
 $('profile').onchange=async()=>{const p=PROFILES.find(x=>x.id===$('profile').value);$('wiring').textContent=wiringFor(p);
@@ -316,7 +518,15 @@ $('bSave').onclick=()=>send('SAVE');
 $('preset').onchange=()=>{const p=PRESETS[$('preset').value];if(p){st.map=p.map(r=>r.slice());renderMap()}};
 $('bExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cfg:st.cfg,axisRpm:st.axisR,axisLoad:st.axisL,map:st.map},null,1)],{type:'application/json'}));a.download='cng-optimizer-map.json';a.click()};
 $('fImport').onchange=async e=>{const j=JSON.parse(await e.target.files[0].text());if(j.map){st.map=j.map;renderMap()}if(j.cfg){st.cfg=j.cfg;fillForm()}};
-renderMap();fillForm();renderLive();
+$('bObdSerial').onclick=()=>obdConnect(new ElmSerial(),'OBD connected (USB/COM)');
+$('bObdBle').onclick=()=>obdConnect(new ElmBle(),'OBD connected (BLE)');
+$('bObdDemo').onclick=()=>obdConnect(new ElmDemo(),'Demo car ECU');
+$('bObdDisc').onclick=obdDisconnect;
+$('bObdDtc').onclick=obdReadDtc;
+$('bObdRec').onclick=()=>{obd.rec=!obd.rec;$('bObdRec').textContent=obd.rec?'■ Stop':'● Record';if(!obd.rec){$('obdRecState').textContent='Idle';$('obdRecState').className='pill'}};
+$('bObdClear').onclick=()=>{obd.cells=obdGrid();obd.pairs=[];obd.rpmErr=[];renderSug()};
+$('bApplySug').onclick=()=>{st.axisR.forEach((_,r)=>st.axisL.forEach((_,c)=>{const x=suggestion(r,c);if(x.sug!=null)st.map[r][c]=x.sug}));renderMap();obd.cells=obdGrid();renderSug();log('Applied ECU-based suggestions. Click "Write map" to send them to the optimizer.')};
+renderMap();fillForm();renderLive();renderSug();
 </script>
 </body>
 </html>

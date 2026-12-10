@@ -5,7 +5,7 @@ An open, verifiable **CNG optimizer** for bi-fuel (petrol + CNG) cars. It has th
 | Part | File | What it does |
 |---|---|---|
 | Optimizer box firmware | `firmware/cng_optimizer/cng_optimizer.ino` | ESP32 timing-advance processor. Adds ignition advance on CNG by re-timing the crank and cam signals. |
-| Calibrator (PC / Android) | `calibrator.html` | Picks the harness profile, auto-detects the tooth wheel, edits the RPM × load advance map, shows live data, runs a timing-light test. Talks to the box over USB (Web Serial). |
+| Calibrator (PC / Android) | `calibrator.html` | Picks the harness profile, auto-detects the tooth wheel, edits the RPM × load advance map, shows live data, runs a timing-light test. Talks to the box over USB (Web Serial). Also connects to the **car's own ECU through the OBD port** at the same time, to cross-check the box and auto-tune the map. |
 | Fuel-trim analyzer | `index.html` | Reads any car over OBD-II (ELM327) and compares petrol and CNG fuel trims. Outputs the % correction for the CNG kit's own gas map. |
 
 Live on the site at `/cng-optimizer/` (calibrator: `/cng-optimizer/calibrator`). Both pages have a **Demo** button, so you can try them without hardware.
@@ -100,6 +100,21 @@ Limitation: the firmware handles **missing-tooth** wheels. Some engines use othe
 4. Load the **Conservative** preset (max 4°). Drive, and listen for knock (pinging) under load in a high gear uphill.
 5. Raise the cells by 1–2° at a time, up to the **Typical** preset (max 8°). Back off by 2° wherever knock appears.
 6. Use the **fuel-trim analyzer** (`index.html`) to match the CNG kit's gas map to petrol. Good timing plus good fuelling is what gets the power back.
+
+## 3b. Calibrating with the car's ECU (OBD-II)
+Plug an ELM327 adapter into the OBD port while the optimizer is connected. In the calibrator, use **2b · Car ECU via OBD-II** to connect it. The calibrator reads the ECU's RPM, load, MAP, ignition timing (PID 0E), fuel trims, temperatures and fault codes, and uses them to:
+
+- **Check the tooth-wheel setting:** it compares the optimizer's RPM with the ECU's RPM on steady readings. A difference over 3% means the teeth/missing setting is wrong.
+- **Calibrate the load input:** it fits the optimizer's MAP/TPS voltage against the ECU's MAP reading and offers the correct 0% / 100% millivolt values. One click applies them.
+- **Auto-tune the advance map from knock data:** record the ECU's timing per map cell on petrol (baseline), then on CNG with the optimizer running. If the ECU pulls timing on CNG compared with petrol, its knock control is acting, so that cell goes down by at least 2°. If it doesn't and the fuel trims are within ±10%, the cell goes up 1° (capped at the typical map + 2°, and never past the hard limit). If the trims are bad, the cell holds until the gas map is fixed.
+- **Flag optimizer-related fault codes:** crank/cam circuit (P0335–P0349), cam/crank correlation (P0016–P0019), knock sensor, misfire, and lean/rich.
+
+Suggestions are only written to the box after you review them and click **Write map**. Some ECUs don't report PID 0E; on those, tune by ear and timing light.
+
+## Testing
+`sh tests/run-all.sh` runs everything:
+- **Firmware simulation:** the real firmware compiled against mock hardware. It checks timing accuracy at 900–5500 rpm, while accelerating and decelerating, and on 60-2 and 36-2 wheels. It also checks the fail-safe: no advance and the relay never engaged on petrol, no sync with a wrong wheel setting, and the relay releasing on crank signal loss.
+- **Browser tests (Playwright):** OBD PID and fault-code parsing (CAN and K-line), the suggestion logic, the full calibrator flow with the demo optimizer and demo car ECU (wheel detect, map write/read-back, settings, timing test, petrol bypass, RPM and load cross-checks, knock detection, applying suggestions), and the fuel-trim analyzer (correction map, diagnosis, fault codes, CSV export).
 
 ---
 
