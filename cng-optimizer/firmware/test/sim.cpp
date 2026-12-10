@@ -6,8 +6,11 @@ double RPM0=2500, ACC=0;
 double rpmAt(double t){ return RPM0 + ACC*t; }
 int main(int argc,char**argv){
   if(argc>1) RPM0=atof(argv[1]); if(argc>2) ACC=atof(argv[2]);
-  const double X=7.5; const int N=60,M=2;
-  setup(); pinState[PIN_GAS_IN]=1;
+  std::string sc=argc>3?argv[3]:"normal";
+  const double X=7.5; const int N=(sc=="362")?36:60,M=2; const double DEG=360.0/N;
+  setup(); pinState[PIN_GAS_IN]=(sc=="gasoff")?0:1;
+  if(sc=="362"){cfg.teeth=36;cfg.missing=2;}
+  if(sc=="wrongcfg"){cfg.teeth=36;cfg.missing=1;}
   for(int r=0;r<RPM_BINS;r++)for(int c=0;c<LOAD_BINS;c++)cfg.map[r][c]=(uint8_t)(X*2);
   cfg.maxAdvHalfDeg=40; cfg.minRpm=500;
   // generate physical edges over 60 revs (120 cycles of 360)
@@ -19,7 +22,7 @@ int main(int argc,char**argv){
   double total=revs*360.0; double a=0; t=0;
   while(a<total){
     double rpm=std::max(300.0,rpmAt(t)); double da=rpm*6.0*dt; double na=a+da;
-    for(double k=ceil(a/6.0)*6; k<na; k+=6){ int idx=((int)llround(k/6))%N; if(idx<N-M) ev.push_back({t*1e6,0,1,fmod(k,360)}); }
+    for(double k=ceil(a/DEG)*DEG; k<na; k+=DEG){ int idx=((int)llround(k/DEG))%N; if(idx<N-M) ev.push_back({t*1e6,0,1,fmod(k,360)}); }
     for(auto&ce:camEdges){ double base=floor(a/720)*720; for(double c=base+ce.first;c<na;c+=720) if(c>=a) ev.push_back({t*1e6,1,ce.second,fmod(c,720)}); }
     a=na; t+=dt;
   }
@@ -28,12 +31,24 @@ int main(int argc,char**argv){
   auto physAng=[&](int64_t tu){ // linear interpolate using crank events
     auto it=std::lower_bound(ev.begin(),ev.end(),(double)tu,[](const In&e,double v){return e.t<v;});
     return it; };
-  int64_t lastCtl=0;
+  int64_t lastCtl=0; double cutT=ev.back().t*0.7;
+  bool sawRelayOn=false;
   for(auto&e:ev){
+    if(sc=="dropout"&&e.t>cutT) break;
+    sawRelayOn|=relayOn;
     while(qTail!=qHead && q[qTail].t<=(int64_t)e.t){ simNow=q[qTail].t; loop(); }
     simNow=(int64_t)e.t;
     if(simNow-lastCtl>=10000){ control(); lastCtl=simNow; }
     if(e.kind==0) onCrank(); else { pinState[PIN_CAM_IN]=e.lvl; onCam(); }
+  }
+  if(sc=="dropout"){ for(int i=0;i<100;i++){ simNow+=10000; control(); } }
+  if(sc!="normal"&&sc!="362"){
+    bool pass = sc=="gasoff"   ? (!sawRelayOn && !relayOn && advTicks==0) :
+                sc=="wrongcfg" ? (!synced && !sawRelayOn && !relayOn) :
+                sc=="dropout"  ? (sawRelayOn && !relayOn && !synced) : false;
+    printf("scenario=%s relayEverOn=%d relayNow=%d synced=%d adv=%.2f syncErrors=%lu -> %s\n",sc.c_str(),sawRelayOn,relayOn,synced,
+      advTicks*360.0/revTicks(),(unsigned long)syncErrors,pass?"PASS":"FAIL");
+    return pass?0:1;
   }
   // analysis: physical cumulative angle at a time from crank events list (only kind 0)
   std::vector<std::pair<double,double>> ca; double cum=0,prevA=-1; 
@@ -57,6 +72,7 @@ int main(int argc,char**argv){
   // cam check
   int camN=0; double camErrMax=0;
   for(auto&w:writes) if(w.pin==PIN_CAM_OUT&&w.lvl==1&&w.t>tStart){ double phys=fmod(cumAt(w.t)+ang0,720); double err=phys-(100-X); camErrMax=std::max(camErrMax,fabs(err)); camN++; }
-  printf("rpm=%.0f acc=%.0f rpm/s | relay=%d synced=%d adv=%.2f deg | revs checked=%d wrongToothCount=%d | crank advance err mean=%.3f max=%.3f deg | cam edges=%d maxErr=%.3f deg | syncErrors=%lu\n",
-    RPM0,ACC,relayOn,synced,advTicks*360.0/revTicks(),revsChecked,badRev,n?sumErr/n:0,maxErr,camN,camErrMax,(unsigned long)syncErrors);
+  printf("rpm=%.0f acc=%.0f rpm/s | relay=%d synced=%d adv=%.2f deg | revs checked=%d wrongToothCount=%d | crank advance err mean=%.3f max=%.3f deg | cam edges=%d maxErr=%.3f deg | syncErrors=%lu -> %s\n",
+    RPM0,ACC,relayOn,synced,advTicks*360.0/revTicks(),revsChecked,badRev,n?sumErr/n:0,maxErr,camN,camErrMax,(unsigned long)syncErrors,(relayOn&&synced&&badRev==0&&revsChecked>5&&maxErr<0.3&&camN>0&&camErrMax<0.3)?"PASS":"FAIL");
+  return (relayOn&&synced&&badRev==0&&revsChecked>5&&maxErr<0.3&&camN>0&&camErrMax<0.3)?0:1;
 }
