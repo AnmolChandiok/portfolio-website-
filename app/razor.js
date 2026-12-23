@@ -1,14 +1,14 @@
-/* The razor. Pick it from the timeline or press C, then cut anything on the page.
+/* The razor. Take it from the timeline or press C, then cut anything on the page.
    The thing you cut is copied, the copy is sliced where the blade landed, and the pieces drift apart.
    Cut a piece again and it splits again. V, Esc or Ctrl+Z puts everything back. */
-import { $, $$, clamp, calm, store, toast, touchy, typing } from './util.js';
+import { $, $$, clamp, calm, toast, touchy, typing } from './util.js';
 import { session } from './timeline.js';
 import { snip } from './sound.js';
 
 /* what counts as one thing: whole components first, then loose text and pictures */
-const PARTS = '.ltr, .clip, .stage, .word, .tab, .btn, .track>span, .jr-clip, .jr-text, .jr-pics>*, .way, .site-card, .deva, .about-pic, figure, .mon, .beats, .graph, .spacing, .lab, #yours-card, .logo, .presets button';
-const TEXT = 'h1, h2, h3, p, li, dt, dd, label, figcaption, a', LOOSE = 'img, span';
-const VARS = ['--c', '--text', '--ground', '--panel', '--tone', '--dim', '--hair', '--ar', '--f', '--x', '--cx', '--at', '--off'];
+const PARTS = '.ltr, .film, .stage, .cut-word, .word, .tab, .btn, .rows b, .rows span, .rows i, .jr-clip, .site img, .deva, .about-pic, .flat-art img, .mon, .beats, .graph, .lab, #yours-card, .logo';
+const TEXT = 'h1, h2, h3, p, li, dt, dd, label, a', LOOSE = 'img, span';
+const VARS = ['--c', '--text', '--ground', '--tone', '--dim', '--hair', '--ar', '--f', '--cx', '--at', '--off'];
 const BLADE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="2.5" y="6.8" width="19" height="10.4" rx="1.6" fill="#fff" stroke="#121214" stroke-width="1.7"/><path d="M7 12h10" stroke="#121214" stroke-width="1.7"/><circle cx="7" cy="12" r="1.7" fill="#121214"/><circle cx="17" cy="12" r="1.7" fill="#121214"/></g></svg>';
 
 const cutUp = new Map();   // element -> { cuts, shards, box, timer }
@@ -99,7 +99,7 @@ function find(x, y) {
 
 function use(v) {
   on = v; document.documentElement.classList.toggle('razor', v);
-  $('tl-razor').setAttribute('aria-pressed', v); $('nudge').hidden = true; store.set('razor', 1);
+  $('tl-razor').setAttribute('aria-pressed', v);
   if (!v) healAll(); else toast(touchy ? 'Tap anything to cut it. Tap the razor again to stop.' : 'Click anything to cut it. V puts the razor away, Ctrl+Z undoes.');
 }
 
@@ -120,7 +120,7 @@ export default function razor() {
     if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 14) return;
     const el = find(e.clientX, e.clientY); if (!el) return;
     const r = el.getBoundingClientRect(); slice(el, (e.clientX - r.left) / r.width); snip();
-    session.cuts++; const n = $('tl-count'); n.hidden = false; n.textContent = session.cuts;
+    session.cuts++;
   }, true);
 
   addEventListener('keydown', e => {
@@ -130,19 +130,4 @@ export default function razor() {
     if (k === 'c') use(true); else if ((k === 'v' || k === 'escape') && on) use(false);
   });
   addEventListener('resize', healAll);
-
-  /* tell people about it once: when they pause over something worth cutting, never on top of a game they are about to play */
-  const nudge = $('nudge'), hide = () => { nudge.hidden = true; };
-  $('nudge-x').addEventListener('click', () => { hide(); store.set('razor', 1); });
-  $('nudge-go').addEventListener('click', () => use(true));
-  if (store.get('razor')) return;
-  const spots = ['grid', 'services', 'journey'].map($).filter(Boolean), mid = () => innerHeight * .62;
-  const over = () => spots.some(s => { const r = s.getBoundingClientRect(); return r.top < mid() && r.bottom > innerHeight; });
-  let wait = 0, shown = false;
-  const look = () => {
-    clearTimeout(wait); if (on) return;
-    if (shown) { if (!nudge.hidden && !over()) hide(); return; }
-    wait = setTimeout(() => { if (shown || on || document.hidden || $('player').open || !over()) return; shown = true; nudge.hidden = false; setTimeout(hide, 9000); }, 700);
-  };
-  addEventListener('scroll', look, { passive: true });
 }

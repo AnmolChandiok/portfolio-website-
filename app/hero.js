@@ -1,178 +1,156 @@
-/* The name. Two rows of clips, one letter each, and every letter holds a real project.
-   Slide across it and the clip under the playhead opens while the other letters give up their width.
-   Top row prefers landscape films, bottom row prefers vertical ones, and both O's are screens that never stop playing. */
+/* The name.
+   Heavy letters on an empty page. One at a time a letter opens: the others squeeze up and make room for a real project,
+   then it closes and the name is whole again. An O does not step aside, it stretches and shows the film through its own hole.
+   Point at a letter and its film stays; move across the film and you scrub it. */
 import { $, Tween, ticker, clamp, calm, touchy, near, esc, emit, on, cutting } from './util.js';
 import { letter, natural, slimmest } from './type.js';
-import { D, LABELS, featured, strip, sharpen } from './data.js';
+import { D, featured, strip, sharpen } from './data.js';
 
-const NS = 'http://www.w3.org/2000/svg';
+const SPACE = .3, LINE = 46;   // word space in letter heights; room kept free under the name for the caption
+const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
 
-/* Give each letter a project. Neighbours never share a colour if it can be helped. */
-function cast(words) {
-  const pool = featured(), pack = D.services.find(s => s.pack), out = [];
-  words.forEach((word, r) => {
-    let last = '';
-    [...word].forEach(ch => {
-      if (pack && r === 0 && ch === 'O' && !out.some(o => o.item.pack)) { out.push({ ch, word: r, item: { pack: true, short: 'Ortho Track bucket', category: pack.name, label: pack.label, ar: 1.35 } }); last = pack.label; return; }
-      const wide = v => r === 0 ? v.ar >= 1 : v.ar < 1;
-      const pick = pool.find(v => wide(v) && v.label !== last) || pool.find(v => wide(v)) || pool.find(v => v.label !== last) || pool[0];
-      if (pick) pool.splice(pool.indexOf(pick), 1);
-      const item = pick || D.videos[out.length % (D.videos.length || 1)] || { blank: true, short: '', category: '', label: LABELS[out.length % 5], ar: 1.5, n: 1 };   // no videos published yet
-      out.push({ ch, word: r, item }); last = item.label;
-    });
-  });
-  return out;
+/* Give each letter a project. The holes in the O's are wide, so they get the bucket and a landscape film; the other landscape films are spread out. */
+function cast(chars) {
+  const all = featured(), wide = all.filter(v => v.ar >= 1), pack = D.services.find(s => s.pack), out = chars.map(() => null);
+  chars.forEach((ch, i) => { if (ch === 'O') out[i] = pack && !out.some(o => o && o.pack) ? { pack: true, short: 'Ortho Track bucket', category: pack.name, ar: 1.4, n: 1 } : wide.shift() || null; });
+  const free = out.map((o, i) => o ? -1 : i).filter(i => i >= 0), some = wide.splice(0, Math.ceil(free.length / 2)), rest = [...all.filter(v => v.ar < 1), ...wide];
+  some.forEach((v, j) => { out[free[Math.floor((j + .5) * free.length / some.length)]] = v; });
+  return out.map((o, i) => o || rest.shift() || D.videos[i % (D.videos.length || 1)] || { blank: true, short: '', category: '', ar: 1.4, n: 1 });   // no videos published yet
 }
 
 export function hero({ play }) {
   const root = $('name'), brand = (D.content.nav && D.content.nav.brand || 'Anmol Chandiok').toUpperCase().replace(/[^A-Z0-9 ]/g, '');
-  const words = brand.split(' ').filter(Boolean).slice(0, 3), L = cast(words);
+  const words = brand.split(' ').filter(Boolean).slice(0, 3), chars = [...words.join('')], items = cast(chars);
+  const L = chars.map((ch, i) => ({ ch, i, item: items[i], ring: ch === 'O', open: new Tween(0, 640), grow: new Tween(calm() ? 1 : 0, 760), f: -1 }));
+  { let i = 0; words.forEach((w, k) => [...w].forEach((_, j) => { L[i].word = k; L[i].first = k > 0 && !j; i++; })); }
   const head = document.createElement('span'); head.className = 'name-head'; head.setAttribute('aria-hidden', 'true');
+  const cap = document.createElement('span'); cap.className = 'name-cap'; cap.setAttribute('aria-hidden', 'true');
 
-  L.forEach((l, i) => {
-    const el = l.el = document.createElement('button'); el.type = 'button'; el.className = 'ltr'; el.tabIndex = i ? -1 : 0;
-    el.style.setProperty('--c', `var(--${l.item.label})`);
-    el.innerHTML = `<span class="ltr-name"><b>${esc(l.item.short)}</b><i>${esc(l.item.category)}</i></span><span class="vh">${l.item.pack ? 'See it in 3D' : 'Play the film'}</span>${l.ch === 'O' ? '<span class="o-screen"></span>' : ''}<svg aria-hidden="true"><path/></svg><span class="ltr-pane frame" aria-hidden="true">${
-      l.item.pack ? '<span class="strip" style="--n:1;--ar:1.08"><img src="/packaging/ortho-track/poster.webp" alt=""></span>' : strip(l.item, { eager: true })}<span class="ltr-go">${l.item.pack ? 'See it in 3D' : 'Play'}</span></span>`;
-    l.path = el.querySelector('path'); l.pane = el.querySelector('.ltr-pane'); l.screen = el.querySelector('.o-screen');
-    l.open = new Tween(0, 640); l.grow = new Tween(calm() ? 1 : 0, 760); l.f = -1;
-    root.appendChild(el);
+  L.forEach(l => {
+    const el = l.el = document.createElement('button'); el.type = 'button'; el.className = 'ltr'; el.tabIndex = l.i ? -1 : 0;
+    el.innerHTML = `<span class="vh">${esc(l.ch)}: ${esc(l.item.short)}, ${esc(l.item.category)}. ${l.item.pack ? 'See it in 3D' : 'Play the film'}</span>${l.ring ? '<span class="o-screen frame"></span>' : ''}<svg aria-hidden="true"><path/></svg>${l.ring ? '' : '<span class="ltr-pane frame" aria-hidden="true"></span>'}`;
+    l.path = el.querySelector('path'); l.pane = el.querySelector('.frame'); root.appendChild(el);
   });
-  root.appendChild(head);
+  root.append(head, cap);
+  /* pictures are only fetched for a letter that is about to open */
+  const fill = l => { if (l.full || l.item.blank) return; l.full = true; l.pane.innerHTML = l.item.pack ? '<span class="strip" style="--n:1;--ar:1.08"><img src="/packaging/ortho-track/poster.webp" alt=""></span>' : strip(l.item, { eager: true }); if (H > 230 || devicePixelRatio > 1) sharpen(l.pane); };
 
-  /* ---- geometry ---- */
-  let W = 0, H = 0, gap = 5, small = false, rows = [], active = -1, headX = new Tween(0, 640);
-  function measure() {
-    W = root.clientWidth; H = root.clientHeight; small = W < 700; gap = small ? 4 : 5;
-    const old = rows; rows = [];
-    words.forEach((word, w) => {
-      const ids = L.map((l, i) => i).filter(i => L[i].word === w);
-      const cut = (small || W / H < 1.12) && ids.length > 5 ? Math.ceil(ids.length / 2) : ids.length;   // three rows on phones and upright tablets
-      for (let k = 0; k < ids.length; k += cut) rows.push({ ids: ids.slice(k, k + cut), tall: old[rows.length] ? old[rows.length].tall : new Tween(1, 700) });
+  /* ---- geometry: how tall the letters are, how many lines, and how wide each film can get ---- */
+  let W = 0, H = 0, gap = 6, lead = 16, rows = [], active = -1;
+  const sum = (ids, fn) => ids.reduce((a, i) => a + fn(L[i]), 0), slim = l => slimmest(l.ch) * 1.03;
+  function arrange() {
+    W = root.clientWidth; const room = root.clientHeight - LINE, tight = W < 560, all = L.map((_, i) => i), lines = words.map((_, w) => all.filter(i => L[i].word === w));
+    const set = W / room > 1.45 ? [all] : tight ? lines.flatMap(r => r.length > 5 ? [r.slice(0, Math.ceil(r.length / 2)), r.slice(Math.ceil(r.length / 2))] : [r]) : lines;   // one line, a line per word, or three short ones on a phone
+    gap = clamp(W * .005, 4, 9); lead = tight ? 14 : 20;
+    H = Math.min(...set.map(ids => (W - gap * ids.length) / (sum(ids, slim) + SPACE * sum(ids.slice(1), l => l.first ? 1 : 0) + (tight ? .92 : 1.62))), (room - lead * (set.length - 1)) / set.length);
+    const top = Math.max(0, (root.clientHeight - LINE - H * set.length - lead * (set.length - 1)) / 2);
+    rows = set.map((ids, k) => {
+      const spare = W - gap * ids.length - H * (sum(ids, slim) + SPACE * sum(ids.slice(1), l => l.first ? 1 : 0));
+      ids.forEach(i => { const l = L[i]; l.pw = Math.min(spare, H * (l.item.ar >= 1 ? l.item.ar : .74)); }); return { ids, y: top + k * (H + lead) };
     });
-    // resting widths: natural proportions, with the O's nudged so their screens read as 16:9 and 9:16
-    const h = (H - gap * (rows.length - 1)) / rows.length;
-    rows.forEach((r, k) => {
-      const capH = h - top() - bottom(), n = r.ids.map(i => natural(L[i].ch)), mx = Math.max(...n);
-      r.w = n.map(v => Math.max(v, mx * .36));
-      const o = r.ids.findIndex(i => L[i].ch === 'O');
-      if (o >= 0) { const sum = r.w.reduce((a, b) => a + b), now = W * r.w[o] / sum, want = capH * (k ? .66 : 1.46) + 2 * side(now); r.w[o] *= clamp(want / now, .92, 1.75); }
-      const sum = r.w.reduce((a, b) => a + b); let x = 0;
-      r.rest = r.w.map(v => { const w = (W - gap * (r.w.length - 1)) * v / sum, b = [x, x + w]; x += w + gap; return b; });
+    goals();
+  }
+  /* Widths for one line. An open film takes what it needs and the letters share the rest: all of them go from as thin as they can be to their natural width together. */
+  function solve(r, openOf, growOf) {
+    let used = 0, lo = 0, hi = 0;
+    r.ids.forEach((i, k) => { const l = L[i], e = openOf(l), g = growOf(l), s = slim(l) * H; used += l.pw * e + (k ? gap * Math.min(1, g * 4) : 0) + (l.ring ? 0 : gap * Math.min(1, e * 6)) + (k && l.first ? SPACE * H * g : 0); lo += g * s; hi += g * Math.max(0, natural(l.ch) * H - s); });
+    const t = (W - used - lo) / (hi || 1); let x = 0;
+    return r.ids.map((i, k) => {
+      const l = L[i], e = openOf(l), g = growOf(l), s = slim(l) * H, n = Math.max(s, natural(l.ch) * H), w = g * clamp(s + (n - s) * t, s * Math.min(1, (W - used) / lo), n * 1.7) + (l.ring ? l.pw * e : 0);
+      if (k) x += gap * Math.min(1, g * 4) + (l.first ? SPACE * H * g : 0);
+      const px = l.ring ? x : x + w + gap * Math.min(1, e * 6), pw = l.ring ? w : l.pw * e, b = { x, w, px, pw, end: Math.max(x + w, px + pw) }; x = b.end; return b;
     });
   }
-  const top = () => small ? 7 : 27, bottom = () => small ? 7 : 11, side = w => Math.min(w * .075, small ? 7 : 15);
+  const goals = () => rows.forEach(r => { r.goal = solve(r, l => l.i === active ? 1 : 0, () => 1); });
 
+  let boxes = [];
   function draw() {
-    const sum = rows.reduce((a, r) => a + r.tall.v, 0), room = H - gap * (rows.length - 1); let y = 0;
-    rows.forEach(r => {
-      const h = room * r.tall.v / sum, t = top(), b = bottom(), capH = Math.max(8, h - t - b), n = r.ids.length;
-      const grow = r.ids.map(i => Math.max(L[i].grow.v, 0));
-      let panes = 0, gaps = 0;
-      r.ids.forEach((id, k) => {
-        const l = L[id], full = Math.min(capH * l.item.ar, W * (small ? .47 : .42)), e = Math.max(0, l.open.v);
-        l.pw = Math.min(full * e, W * .62); panes += l.pw + (e ? (small ? 6 : 10) * Math.min(e, 1) : 0); if (k) gaps += gap * Math.min(1, grow[k] * 4);
-      });
-      const weights = r.w.map((v, k) => v * grow[k]), total = weights.reduce((a, v) => a + v, 0) || 1, avail = Math.max(40, W - gaps - panes); let x = 0;
-      // when a row is squeezed past what the letters can take, all of them shrink together and stay on one baseline
-      let fit = capH; r.ids.forEach((id, k) => { const lw = avail * weights[k] / total; if (grow[k] > .6) fit = Math.min(fit, (lw - 2 * side(lw)) / slimmest(L[id].ch === 'O' ? 'o' : L[id].ch)); }); fit = Math.max(fit, capH * .3);
-      r.ids.forEach((id, k) => {
-        const l = L[id], lw = avail * weights[k] / total, e = Math.max(0, l.open.v), w = lw + l.pw + (e ? (small ? 6 : 10) * Math.min(e, 1) : 0);
-        if (k) x += gap * Math.min(1, grow[k] * 4);
-        const s = side(lw), g = lw > 3 ? letter(l.ch === 'O' ? 'o' : l.ch, Math.max(2, lw - 2 * s), fit) : { d: '' }, ty = t + capH - fit;
-        l.el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`; l.el.style.width = Math.max(0, w).toFixed(2) + 'px'; l.el.style.height = h.toFixed(2) + 'px';
-        l.path.setAttribute('d', g.d); l.path.setAttribute('transform', `translate(${s.toFixed(2)},${ty.toFixed(2)})`);
-        l.pane.style.cssText = `width:${l.pw.toFixed(2)}px;height:${capH.toFixed(2)}px;top:${t}px;visibility:${l.pw > 1 ? 'visible' : 'hidden'}`;
-        if (l.screen && g.k) l.screen.style.cssText = `left:${(s + g.k[0] - 1).toFixed(1)}px;top:${(ty + g.k[1] - 1).toFixed(1)}px;width:${(g.k[2] - g.k[0] + 2).toFixed(1)}px;height:${(g.k[3] - g.k[1] + 2).toFixed(1)}px`;
-        l.el.classList.toggle('thin', lw < 96); l.x = x; l.w = w; l.lw = lw; x += w;
-      });
-      r.y = y; r.h = h; y += h + gap;
-    });
-    head.style.transform = `translateX(${headX.v.toFixed(1)}px)`;
+    rows.forEach(r => solve(r, l => Math.max(0, l.open.v), l => Math.max(0, l.grow.v)).forEach((b, k) => {
+      const l = L[r.ids[k]], e = Math.max(0, l.open.v), g = b.w > 3 ? letter(l.ch, b.w, H, l.ring ? Math.min(1, e * 1.4) : 0) : { d: '' }; boxes[l.i] = b;
+      l.el.style.transform = `translate(${b.x.toFixed(2)}px,${r.y.toFixed(1)}px)`; l.el.style.width = Math.max(0, b.end - b.x).toFixed(2) + 'px'; l.el.style.height = H.toFixed(1) + 'px';
+      l.path.setAttribute('d', g.d);
+      if (!l.ring) l.pane.style.cssText = `transform:translateX(${(b.px - b.x).toFixed(2)}px);width:${b.pw.toFixed(2)}px;height:${H.toFixed(1)}px;visibility:${b.pw > 1 ? 'visible' : 'hidden'};--f:${Math.max(0, l.f)}`;
+      else if (g.k) l.pane.style.cssText = `left:${(g.k[0] - 1).toFixed(1)}px;top:${(g.k[1] - 1).toFixed(1)}px;width:${(g.k[2] - g.k[0] + 2).toFixed(1)}px;height:${(g.k[3] - g.k[1] + 2).toFixed(1)}px;opacity:${Math.min(1, e * 2.5).toFixed(2)};--f:${Math.max(0, l.f)}`;
+    }));
+  }
+  /* the orange line pushes the letters in at the start, and after that it runs through whichever film is open */
+  let run = null, spot = 0, entering = !calm();
+  function line(now) {
+    let x = 0, y = 0, o = 0;
+    if (entering) { const l = L.findLast(l => l.grow.v > 0) || L[0], r = rows.find(r => r.ids.includes(l.i)); x = (boxes[l.i] ? boxes[l.i].end : 0) + 5; y = r.y; o = 1; }
+    else if (active >= 0) {
+      const l = L[active], b = boxes[active], r = rows.find(r => r.ids.includes(active)); if (run) spot = clamp((now - run.t0) / run.dur);
+      x = b.px + b.pw * spot; y = r.y; o = clamp(l.open.v * 2 - .5); const f = clamp(Math.floor(spot * l.item.n), 0, l.item.n - 1); if (l.f !== f) { l.f = f; l.pane.style.setProperty('--f', f); }
+    }
+    head.style.cssText = `transform:translate(${x.toFixed(1)}px,${(y - 7).toFixed(1)}px);height:${(H + 14).toFixed(1)}px;opacity:${o.toFixed(2)}`;
   }
   const wake = ticker(now => {
-    let live = headX.step(now);
-    L.forEach(l => { if (l.open.step(now)) live = true; if (l.grow.step(now)) live = true; });
-    rows.forEach(r => { if (r.tall.step(now)) live = true; });
-    draw(); return live;
+    let live = false; L.forEach(l => { if (l.open.step(now)) live = true; if (l.grow.step(now)) live = true; });
+    draw(); line(now); return live || (run && active >= 0 && spot < 1);
   });
 
-  /* ---- opening clips ---- */
-  function open(i, x) {
-    if (i >= 0 && L[i].item.blank) i = -1;
-    if (i !== active) {
-      if (active >= 0) { L[active].open.to(0, 560); L[active].el.classList.remove('on'); }
-      active = i;
-      rows.forEach(r => r.tall.to(i < 0 ? 1 : r.ids.includes(i) ? 1.34 : (small ? .82 : .8)));
-      if (i >= 0) { L[i].open.to(1, 640); L[i].el.classList.add('on'); if (!small || devicePixelRatio > 1) sharpen(L[i].pane); emit('tick'); }
-      root.classList.toggle('busy', i >= 0);
+  /* ---- opening and closing ---- */
+  function open(i) {
+    if (i >= 0 && L[i].item.blank) i = -1; if (i === active) return;
+    if (active >= 0) L[active].open.to(0, 560);
+    active = i; run = null; goals(); cap.classList.toggle('on', i >= 0);
+    if (i >= 0) {
+      const l = L[i]; fill(l); l.f = 0; l.open.to(1, 640); emit('tick');
+      cap.innerHTML = `${PLAY}<b>${esc(l.item.short)}</b><span>${esc(l.item.category)}</span>`;
+      const r = rows.find(r => r.ids.includes(i)), b = r.goal[r.ids.indexOf(i)], end = rows.at(-1).y + H; cap.style.transform = `translate(${clamp(rows.length > 1 && W < 560 ? 0 : b.px, 0, Math.max(0, W - cap.offsetWidth)).toFixed(0)}px,${(end + 16).toFixed(0)}px)`;
     }
-    if (x != null) headX.set(x); wake();
-  }
-  const frameOf = (l, k) => { if (l.f !== k) { l.f = k; l.pane.style.setProperty('--f', k); } };
-
-  function at(x, y) {
-    const r = rows[clamp(Math.floor(y / H * rows.length), 0, rows.length - 1)];
-    let k = r.rest.findIndex(b => x <= b[1] + gap / 2); if (k < 0) k = r.rest.length - 1;
-    return r.ids[k];
-  }
-  function scrub(e) {
-    if (cutting()) return;
-    const b = root.getBoundingClientRect(), x = clamp(e.clientX - b.left, 0, W), y = clamp(e.clientY - b.top, 0, H - 1);
-    const i = at(x, y), l = L[i]; auto.hold(); open(i, x);
-    if (!l.item.pack && l.item.n > 1 && l.pw > 20) frameOf(l, clamp(Math.floor((x - (l.x + l.lw)) / l.pw * l.item.n), 0, l.item.n - 1));
+    wake();
   }
 
-  /* ---- left alone, it demos itself ---- */
+  /* ---- left alone, it goes through the projects by itself: one opens, plays, closes, and there is a pause ---- */
   const auto = (() => {
-    let t = 0, k = 0, cuts = 0, on = false, held = 0, seen = true, paused = calm();
-    const order = []; { const by = words.map((_, w) => L.map((l, i) => i).filter(i => L[i].word === w)); const mx = Math.max(...by.map(b => b.length)); for (let j = 0; j < mx; j++) by.forEach((b, w) => { const i = b[(j * 2 + w) % b.length]; if (!order.includes(i)) order.push(i); }); L.forEach((l, i) => { if (!order.includes(i)) order.push(i); }); }
-    const beat = () => {
-      if (!on || paused || !seen || document.hidden || cutting() || performance.now() < held) return;
-      const l = L[active];
-      if (l && cuts < Math.max(3, l.item.n || 1)) { cuts++; frameOf(l, cuts % (l.item.n || 1)); return; }
-      cuts = 0; const i = order[k++ % order.length], r = rows.find(r => r.ids.includes(i)), b = r.rest[r.ids.indexOf(i)]; open(i); headX.to((b[0] + b[1]) / 2, 640); frameOf(L[i], 0); wake();
+    let t = 0, k = 0, seen = true, paused = calm(), held = false;
+    const wide = L.filter(l => l.item.ar >= 1), tall = L.filter(l => l.item.ar < 1), order = []; const spread = a => a.map((_, j) => a[(j * (a.length % 3 ? 3 : 2)) % a.length]).filter((v, j, s) => s.indexOf(v) === j);
+    { const a = spread(wide), b = spread(tall); while (a.length || b.length) { if (a.length) order.push(a.shift().i); if (b.length) order.push(b.shift().i); } L.forEach(l => { if (!order.includes(l.i)) order.push(l.i); }); }
+    const next = () => {
+      clearTimeout(t); if (paused || held) return; if (!seen || document.hidden || cutting()) { t = setTimeout(next, 500); return; }
+      const i = order[k++ % order.length], dur = clamp(L[i].item.n * 850, 2400, 3600); fill(L[order[k % order.length]]); open(i); spot = 0; run = { t0: performance.now() + 420, dur }; wake();
+      t = setTimeout(() => { open(-1); t = setTimeout(next, 1300); }, dur + 520);
     };
-    setInterval(beat, 520);
     near(root, v => { seen = v; });
-    return { start() { on = true; }, hold(ms = 5200) { held = performance.now() + ms; cuts = 9; }, pause(v) { paused = v || calm(); } };
+    return { first: () => { fill(L[order[0]]); }, start: () => { t = setTimeout(next, 500); }, hold() { held = true; clearTimeout(t); run = null; }, free(ms) { if (!held) return; held = false; clearTimeout(t); t = setTimeout(() => { open(-1); t = setTimeout(next, 1600); }, ms); }, pause(v) { paused = v || calm(); clearTimeout(t); if (paused) run = null; else if (!held) t = setTimeout(next, 300); } };
   })();
   on('motion', v => auto.pause(!v));
 
-  /* ---- the two screens in the O's ---- */
-  function screens() {
-    L.filter(l => l.screen).forEach((l, s) => {
-      const list = featured().filter(v => (l.word === 0 ? v.ar >= 1 : v.ar < 1)).slice(0, 5); if (!list.length) return;
-      l.screen.innerHTML = list.map(v => strip(v, { eager: true })).join('');
-      const st = [...l.screen.children], cuts = []; for (let f = 0; f < 4; f++) list.forEach((v, j) => { if (f < v.n) cuts.push([j, f]); });
-      let c = s * 2; const cut = () => { const [j, f] = cuts[c++ % cuts.length]; st.forEach((e, q) => { e.style.visibility = q === j ? 'visible' : 'hidden'; }); st[j].style.setProperty('--f', f); };
-      cut(); let seen = true, go = !calm(); near(root, v => { seen = v; }); on('motion', v => { go = v && !calm(); });
-      setInterval(() => { if (seen && go && !document.hidden) cut(); }, s ? 430 : 600);
-    });
+  /* ---- input. What is under the pointer is decided by where things are going to be, so nothing flickers while it moves. ---- */
+  function hit(e) {
+    const b = root.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, r = rows.find(r => y > r.y - lead / 2 - 2 && y < r.y + H + lead / 2 + 2); if (!r) return -1;
+    const k = r.goal.findIndex(v => x < v.end + gap / 2); return r.ids[k < 0 ? r.ids.length - 1 : k];
   }
-
-  /* ---- input ---- */
+  const scrub = e => { if (active < 0) return; const b = boxes[active]; if (b.pw > 20) { spot = clamp((e.clientX - root.getBoundingClientRect().left - b.px) / b.pw, 0, .999); wake(); } };
   const go = i => { const l = L[i]; if (l.item.pack) emit('goto', 'packaging'); else if (!l.item.blank) play(l.item, l.pane, D.videos); };
-  root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) scrub(e); });
-  root.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { root._was = active; scrub(e); } });
-  root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { auto.hold(1600); } });
+  let dwell = 0, was = -1; const all = () => { L.forEach(fill); };
+  root.addEventListener('pointerenter', () => { if (!touchy) all(); }, { once: true });
+  root.addEventListener('pointermove', e => {
+    if (cutting() || entering || (e.pointerType !== 'mouse' && !e.buttons)) return; const i = hit(e); clearTimeout(dwell); root.classList.toggle('hot', i >= 0);
+    if (i < 0) { auto.free(500); return; }
+    auto.hold(); if (i !== active) dwell = setTimeout(() => { open(i); scrub(e); }, active < 0 ? 60 : 30); else scrub(e);
+  });
+  root.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || cutting() || entering) return; was = active; const i = hit(e); if (i >= 0) { auto.hold(); open(i); scrub(e); } });
+  root.addEventListener('pointerleave', e => { clearTimeout(dwell); root.classList.remove('hot'); auto.free(e.pointerType === 'mouse' ? 500 : 6000); });
   root.addEventListener('click', e => {
-    const b = e.target.closest('.ltr'); if (!b) return; const i = L.findIndex(l => l.el === b);
-    if (e.detail && touchy && root._was !== active) { root._was = active; return; }   // first tap opens the clip, second tap plays it
-    open(i); go(i);
+    if (!e.detail) { const b = e.target.closest('.ltr'), l = L.find(l => l.el === b); if (l) { open(l.i); go(l.i); } return; }   // from the keyboard
+    const i = e.target.closest('.name-cap') ? active : hit(e); if (i < 0) return; if (i !== active) { auto.hold(); open(i); return; }
+    if (touchy && was !== i) { was = i; return; }   // on a phone the first tap opens a letter and the second one plays it
+    go(i);
   });
   root.addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[e.key]; if (!step) return;
     e.preventDefault(); const cur = L.findIndex(l => l.el === document.activeElement), nx = clamp((cur < 0 ? 0 : cur) + step, 0, L.length - 1);
     L.forEach((l, i) => { l.el.tabIndex = i === nx ? 0 : -1; }); L[nx].el.focus();
   });
-  root.addEventListener('focusin', e => { const i = L.findIndex(l => l.el === e.target); if (i >= 0 && e.target.matches(':focus-visible')) { auto.hold(20000); open(i); headX.to(L[i].x + 20); wake(); } });
+  root.addEventListener('focusin', e => { const l = L.find(l => l.el === e.target); if (l && e.target.matches(':focus-visible')) { auto.hold(); open(l.i); spot = 0; wake(); } });
+  root.addEventListener('focusout', e => { if (!root.contains(e.relatedTarget)) auto.free(400); });
 
-  /* ---- first frame: each letter pushes in and squeezes the ones before it ---- */
-  measure(); headX.set(0); draw(); root.classList.add('live');
-  new ResizeObserver(() => { measure(); draw(); }).observe(root);
-  if (calm()) { screens(); open(L.findIndex(l => !l.item.pack)); return; }
-  L.forEach((l, i) => setTimeout(() => { l.grow.to(1, 780); wake(); }, 60 + 62 * (rows.length > 2 ? i : (l.word ? i - words[0].length : i) * (l.word ? 1 : 1.5))));
-  headX.to(W, 1500); wake(); screens();
-  setTimeout(() => auto.start(), 1350);
+  /* ---- first frame ---- */
+  arrange(); draw(); root.classList.add('live');
+  new ResizeObserver(() => { arrange(); draw(); line(performance.now()); }).observe(root);
+  if (calm()) { spot = 0; open((L.find(l => l.item.ar >= 1 && !l.item.pack) || L[0]).i); return; }
+  auto.first(); L.forEach((l, i) => setTimeout(() => { l.grow.to(1, 780); wake(); }, 80 + 64 * i));
+  setTimeout(() => { entering = false; wake(); auto.start(); }, 80 + 64 * L.length + 700);
 }

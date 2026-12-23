@@ -1,100 +1,85 @@
-/* The work, packed edge to edge in its true shapes: vertical and landscape films share rows without cropping.
-   Move across a film to scrub it. On a phone, scrolling does the scrubbing. */
-import { $, $$, esc, clamp, touchy, calm, on } from './util.js';
+/* The work: one strip of film, every film in its true shape, all at one height.
+   With a mouse the screen holds still and the page scroll pulls the strip past the playhead; on a phone you swipe it.
+   Only the film under the playhead is lit and named, and the playhead's place in it picks the frame. */
+import { $, $$, esc, clamp, calm, touchy } from './util.js';
 import { D, strip, sharpen } from './data.js';
-import { Word } from './type.js';
+import { glide } from './timeline.js';
 import { tick } from './sound.js';
 
-let tiles = [], filter = 'All', setFilter = () => {};
-export const showOnly = c => setFilter(c);
-
-export function clipHTML(v, extra = '') {
-  return `<span class="clip-name"><b>${esc(v.short)}</b>${v.client ? `<i>${esc(v.client)}</i>` : ''}</span><span class="frame clip-frame">${strip(v)}${extra}<span class="clip-line"></span></span>`;
-}
-/* hover scrubbing for any element that holds a strip */
-export function scrubbable(el, v, area = el) {
-  const n = v.n || 1; let f = 0, vid = null;
-  const set = k => { if (k !== f) { f = k; area.style.setProperty('--f', k); tick(); } };
-  el.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const b = area.getBoundingClientRect(), x = clamp((e.clientX - b.left) / b.width, 0, .999); area.style.setProperty('--x', x.toFixed(3)); set(Math.floor(x * n)); });
-  el.addEventListener('pointerenter', e => {
-    if (e.pointerType !== 'mouse') return; el.classList.add('scrub');
-    // a silent clip uploaded from the admin page beats stills
-    if (v.previewMode === 'clip' && v.preview && !calm()) { vid = document.createElement('video'); Object.assign(vid, { src: v.preview, muted: true, loop: true, autoplay: true, playsInline: true, className: 'clip-video' }); area.appendChild(vid); vid.play().catch(() => {}); }
-    const own = area.querySelector('.strip video'); if (own) own.play().catch(() => {});
-  });
-  el.addEventListener('pointerleave', () => { el.classList.remove('scrub'); set(0); if (vid) { vid.remove(); vid = null; } const own = area.querySelector('.strip video'); if (own) own.pause(); });
-  return set;
-}
+const PULL = 1.7;   // how far the strip travels for every pixel scrolled
 
 export function work({ play }) {
-  const grid = $('grid'), tabs = $('tabs');
-  if (!D.videos.length) { $('work').hidden = true; return null; }
-  $('work').dataset.colors = D.videos.map(v => v.label).join(',');
-  const word = new Word($('work-word'), 'Work', { screens: true });
+  const sec = $('work'), pin = sec.firstElementChild, track = $('reel'), grid = $('grid'), tabs = $('tabs');
+  if (!D.videos.length) { sec.hidden = true; return; }
+  sec.dataset.colors = D.videos.map(v => v.label).join(',');
+  const roomy = matchMedia('(hover:hover) and (min-width:861px) and (min-height:460px)'), head = document.createElement('span'); head.className = 'film-head'; pin.appendChild(head);
 
-  /* the O of WORK previews whatever is under the pointer */
-  const screen = word.screens.find(Boolean); let mirrored = null;
-  const mirror = v => { if (screen && v && mirrored !== v) { mirrored = v; screen.innerHTML = strip(v, { eager: true }); sharpen(screen); } };
-
-  tiles = D.videos.map(v => {
-    const t = document.createElement('button'); t.type = 'button'; t.className = 'clip'; t.style.setProperty('--c', `var(--${v.label})`);
-    t.innerHTML = clipHTML(v, `${v.duration ? `<span class="clip-len">${esc(v.duration)}</span>` : ''}<span class="go">Play</span>`);
-    const frame = t.querySelector('.clip-frame'); t._set = scrubbable(t, v, frame); t._v = v; t._ar = v.ar;
-    t.addEventListener('pointerenter', () => mirror(v)); t.addEventListener('focus', () => mirror(v));
-    t.addEventListener('pointermove', () => { if (screen) screen.style.setProperty('--f', frame.style.getPropertyValue('--f') || 0); });
-    t.addEventListener('click', () => play(v, frame, tiles.filter(x => !x.hidden).map(x => x._v)));
-    const own = t.querySelector('video'); if (own) own.addEventListener('loadedmetadata', () => { if (own.videoWidth) { t._ar = own.videoWidth / own.videoHeight; t.querySelector('.strip').style.setProperty('--ar', t._ar); layout(); } });
-    grid.appendChild(t); return t;
+  const films = D.videos.map(v => {
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'film'; el.style.setProperty('--ar', v.ar.toFixed(4));
+    el.innerHTML = `<span class="frame">${strip(v)}</span><span class="cap"><b>${esc(v.short)}</b> <span>${esc([v.client, v.did].filter(Boolean).join(', ') || v.category)}</span></span>`;
+    const f = { v, el, frame: el.firstChild, k: 0, x: 0, w: 0 };
+    el.addEventListener('click', () => play(v, f.frame, live.map(f => f.v)));
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible') && mode === 'pinned') glide(sec.offsetTop + (f.x + f.w / 2 - live[0].x) / span() * (sec.offsetHeight - innerHeight), 420); });
+    const own = el.querySelector('video'); if (own) own.addEventListener('loadedmetadata', () => { if (own.videoWidth) { const r = own.videoWidth / own.videoHeight; el.style.setProperty('--ar', r); el.querySelector('.strip').style.setProperty('--ar', r); layout(); } });
+    grid.appendChild(el); return f;
   });
-  mirror(D.videos.find(v => v.ar > 1) || D.videos[0]);
 
-  /* rows of equal height that exactly fill the width */
-  let W = 0;
+  /* ---- layout ---- */
+  let live = films, mode = '', travel = 0, now = null, mouse = null;
+  const span = () => live.at(-1).x + live.at(-1).w - live[0].x;
   function layout() {
-    W = grid.clientWidth; if (!W) return;
-    const list = tiles.filter(t => !t.hidden), gap = W < 600 ? 5 : 8, bar = W < 600 ? 24 : 28, target = W < 520 ? 262 : W < 900 ? 300 : Math.min(430, W * .27), rows = []; let row = [], sum = 0;
-    list.forEach(t => { row.push(t); sum += t._ar; if (sum * target + gap * (row.length - 1) >= W) { rows.push([row, sum]); row = []; sum = 0; } });
-    if (row.length) {
-      // a short last row borrows from the one above instead of stretching or dangling
-      const prev = rows.at(-1);
-      if (prev && sum * target < W * .6) while (prev[0].length > 1 && sum * target < W * .6) { const m = prev[0].pop(); prev[1] -= m._ar; row.unshift(m); sum += m._ar; }
-      if (prev && prev[0].length === 1 && sum * target < W * .6 && W / (prev[1] + sum) > 120) { prev[0].push(...row); prev[1] += sum; } else rows.push([row, sum]);
+    mode = calm() && !touchy ? 'wall' : roomy.matches ? 'pinned' : 'swipe'; live = films.filter(f => !f.el.hidden);
+    ['wall', 'pinned', 'swipe'].forEach(m => sec.classList.toggle(m, m === mode)); if (mode !== 'pinned') { sec.style.height = track.style.transform = ''; travel = 0; }
+    const off = mode === 'pinned' ? grid.offsetLeft : 0; live.forEach(f => { f.x = off + f.el.offsetLeft; f.w = f.el.offsetWidth; });
+    if (mode === 'pinned') {
+      travel = Math.max(0, track.offsetWidth - pin.clientWidth); sec.style.height = `${Math.round(innerHeight + travel / PULL)}px`;
+      const r = live[0].frame.getBoundingClientRect(), p = pin.getBoundingClientRect(); head.style.top = `${(r.top - p.top - 8).toFixed(1)}px`; head.style.height = `${(r.height + 16).toFixed(1)}px`;
     }
-    let y = 0;
-    rows.forEach(([r, s]) => {
-      const h = Math.min((W - gap * (r.length - 1)) / s, target * (W < 600 ? 1.3 : 1.75)); let x = 0;
-      r.forEach(t => { const w = h * t._ar; t.style.width = w.toFixed(1) + 'px'; t.style.height = (h + bar).toFixed(1) + 'px'; t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; t.classList.toggle('narrow', w < 250); if (w * devicePixelRatio > 420) t._sharp = true; x += w + gap; });
-      y += h + bar + gap;
-    });
-    grid.style.height = Math.max(0, y - gap).toFixed(0) + 'px';
+    place();
   }
 
-  /* filters: one label per kind of work */
+  /* ---- the film under the playhead ---- */
+  function light(at) {
+    const far = f => Math.max(f.x - at, at - f.x - f.w, 0), f = live.reduce((a, b) => far(b) < far(a) ? b : a), k = clamp(Math.floor((at - f.x) / f.w * f.v.n), 0, f.v.n - 1);
+    if (f !== now) {
+      if (now) { now.el.classList.remove('now'); if (now.clip) { now.clip.remove(); now.clip = null; } } now = f; f.el.classList.add('now');
+      if (f.v.previewMode === 'clip' && f.v.preview && !calm()) { f.clip = Object.assign(document.createElement('video'), { src: f.v.preview, muted: true, loop: true, autoplay: true, playsInline: true, className: 'clip-video' }); f.frame.appendChild(f.clip); f.clip.play().catch(() => {}); }   // a silent clip uploaded from the admin page beats stills
+    }
+    if (k !== f.k) { f.k = k; f.frame.style.setProperty('--f', k); tick(); }
+  }
+  let q = 0; const queue = () => { if (!q) q = requestAnimationFrame(place); };
+  function place() {
+    q = 0; if (!live.length) return;
+    if (mode === 'pinned') {
+      const r = sec.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 400) return;
+      const p = travel ? clamp(-r.top / Math.max(1, r.height - innerHeight)) : 0, x = -p * travel, at = mouse != null ? mouse - x : live[0].x + span() * p;
+      track.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`; head.style.transform = `translateX(${(at + x).toFixed(1)}px)`; light(at);
+    } else if (mode === 'swipe') light(grid.scrollLeft + grid.clientWidth / 2);
+  }
+  addEventListener('scroll', () => { if (mode !== 'pinned') return; mouse = null; head.classList.remove('free'); queue(); }, { passive: true });
+  grid.addEventListener('scroll', queue, { passive: true });
+  /* a real move of the mouse over the strip takes the playhead along; scrolling gives it back */
+  let lx = 0, ly = 0;
+  pin.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || mode !== 'pinned' || (e.clientX === lx && e.clientY === ly)) return; lx = e.clientX; ly = e.clientY;
+    const over = !!e.target.closest('.film'); mouse = over ? e.clientX : null; head.classList.toggle('free', over); if (over) queue();
+  });
+
+  /* ---- one word per kind of work ---- */
   const cats = [{ name: 'All', count: D.videos.length }, ...D.cats.filter(c => c.count)];
-  tabs.innerHTML = cats.map(c => `<button type="button" class="tab" aria-pressed="${c.name === 'All'}" data-cat="${esc(c.name)}"${c.label ? ` style="--c:var(--${c.label})"` : ''}>${c.name === 'All' ? 'All work' : esc(c.name)}<sup>${c.count}</sup></button>`).join('');
-  setFilter = c => {
-    filter = cats.some(x => x.name === c) ? c : 'All';
-    $$('.tab', tabs).forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === filter));
-    tiles.forEach(t => { const show = filter === 'All' || t._v.category === filter; if (show && t.hidden) { t.hidden = false; t.classList.add('fresh'); setTimeout(() => t.classList.remove('fresh'), 30); } else t.hidden = !show; });
-    layout(); mirror(tiles.find(t => !t.hidden)._v);
-    $('work-count').textContent = `${tiles.filter(t => !t.hidden).length} films`;
+  tabs.innerHTML = cats.map(c => `<button type="button" class="tab" aria-pressed="${c.name === 'All'}" data-cat="${esc(c.name)}">${c.name === 'All' ? 'All' : esc(c.name)}<sup>${c.count}</sup></button>`).join('');
+  const only = c => {
+    const pick = cats.some(x => x.name === c) ? c : 'All'; mouse = null;
+    $$('.tab', tabs).forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === pick)); films.forEach(f => { f.el.hidden = pick !== 'All' && f.v.category !== pick; });
+    grid.scrollLeft = 0; layout(); $('work-count').textContent = `${live.length} films`;
   };
-  tabs.addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setFilter(b.dataset.cat); });
-  document.addEventListener('click', e => { const a = e.target.closest('[data-filter]'); if (a) setFilter(a.dataset.filter); });
+  tabs.addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; const inside = mode === 'pinned' && scrollY > sec.offsetTop; only(b.dataset.cat); if (inside) glide(sec.offsetTop, 500); });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-filter]'); if (a) only(a.dataset.filter); });
 
-  layout(); new ResizeObserver(() => { if (grid.clientWidth !== W) layout(); }).observe(grid); setFilter('All');
+  layout(); let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth !== w || Math.abs(innerHeight - h) > 90 || mode === 'pinned') { w = innerWidth; h = innerHeight; layout(); } });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 
-  /* sharp frames as tiles arrive; on touch screens the scroll position picks the frame */
-  const io = new IntersectionObserver(es => es.forEach(e => { e.target._in = e.isIntersecting; if (e.isIntersecting && e.target._sharp) { sharpen(e.target); e.target._sharp = false; } }), { rootMargin: '300px 0px' });
-  tiles.forEach(t => io.observe(t));
-  if (touchy && !calm()) {
-    let q = 0; const run = () => { q = 0; tiles.forEach(t => { if (!t._in || t.hidden || t._v.n < 2) return; const b = t.getBoundingClientRect(), k = clamp((innerHeight * .86 - b.top) / (innerHeight * .72 + b.height * .3), 0, .999); t._set(Math.floor(k * t._v.n)); }); };
-    addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(run); }, { passive: true });
-  }
-
-  /* WORK leans towards the pointer */
-  const el = $('work-word');
-  el.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || calm()) return; const x = (e.clientX - el.getBoundingClientRect().left) / el.clientWidth * word.word.length - .5; word.lean([...word.word].map((_, i) => 1 + 1.1 * Math.exp(-((i - x) ** 2) / .5))); });
-  el.addEventListener('pointerleave', () => word.lean([...word.word].map(() => 1)));
-  return word;
+  /* sharp frames as the films come near */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { sharpen(e.target); io.unobserve(e.target); } }), { rootMargin: '300px 500px' });
+  films.forEach(f => io.observe(f.el));
 }

@@ -58,184 +58,167 @@
 
 <header class="top" id="top-bar">
   <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--text)"/><path d="M7 16h4l2.7-6.5 3.2 13 2.7-6.5H25" stroke="var(--head)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-c="nav.brand">Anmol Chandiok</span></a>
-  <span class="free"><i aria-hidden="true"></i>Available for work</span>
-  <button class="icon" id="theme-btn" type="button" aria-label="Switch between light and dark">
-    <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>
-    <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-  </button>
-  <a class="btn" href="#contact" data-c="nav.cta">Let's talk</a>
+  <a class="link" href="#contact" data-c="nav.cta">Let's talk</a>
 </header>
 
+<!-- Every screen is one shot: one thing to look at, a line of text bottom left, one action bottom right.
+     data-scene is the colour the whole page turns while that shot is on; see scene() in app/timeline.js -->
 <main id="top">
 
   <!-- INTRO: each letter of the name is a real project from data/videos.json. Built by app/hero.js -->
-  <section class="open" id="intro" data-clip="Intro">
+  <section class="shot open" id="intro" data-clip="Intro">
     <h1 class="vh" data-c="nav.brand">Anmol Chandiok</h1>
     <div class="name" id="name" role="group" aria-label="Every letter is a real project. Arrow keys move between letters, Enter plays."><span class="name-text" aria-hidden="true" data-c="nav.brand">Anmol Chandiok</span></div>
-    <div class="lede">
-      <div>
-        <p data-c="hero.intro">Motion designer, video editor and packaging designer in Delhi NCR. I cut reels, animate brands and design labels and packs that sell on the shelf.</p>
-        <p class="how"><button type="button" id="still" class="still" aria-pressed="false" aria-label="Pause the moving pictures"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="i-play" d="M4 2.5v11l9-5.5z"/></svg></button><span class="for-mouse">Every letter is a real project. Slide across to scrub, click to watch.</span><span class="for-touch">Every letter is a real project. Drag across, tap to watch.</span></p>
-      </div>
-      <div class="act"><a class="btn" href="#work">See the work</a><a class="btn quiet" href="#contact">Get in touch</a></div>
+    <div class="low">
+      <p class="say" data-c="hero.intro">Motion designer, video editor and packaging designer in Delhi NCR. I cut reels, animate brands and design labels and packs that sell on the shelf.</p>
+      <div class="do"><button type="button" id="still" class="still" aria-pressed="false" aria-label="Pause the moving pictures"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="i-play" d="M4 2.5v11l9-5.5z"/></svg></button><a class="btn" href="#work">See the work</a></div>
     </div>
   </section>
 
-  <section class="work" id="work" data-clip="Work">
-    <h2 class="vh">Work</h2>
-    <div class="word" id="work-word"></div>
-    <div class="bar">
-      <p data-c="work.note">Landscape films and vertical reels, picked from recent projects.</p>
-      <div class="tabs" id="tabs" role="group" aria-label="Filter by kind of work"></div>
-      <span class="vh" id="work-count" role="status"></span>
+  <!-- WORK: one strip of film. On a computer the scroll wheel pulls it under the playhead, on a phone you swipe it. Built by app/work.js -->
+  <section class="reel" id="work" data-clip="Work" data-flush>
+    <div class="reel-pin">
+      <div class="reel-track" id="reel">
+        <div class="reel-head"><h2>Work</h2><p data-c="work.note">Landscape films and vertical reels, picked from recent projects.</p></div>
+        <div class="films" id="grid"></div>
+      </div>
+      <div class="low">
+        <div class="tabs" id="tabs" role="group" aria-label="Filter by kind of work"></div>
+        <span class="vh" id="work-count" role="status"></span>
+      </div>
     </div>
-    <div class="grid" id="grid"></div>
   </section>
 
-  <!-- YOUR TURN: cut to the beat. Built by app/cut.js -->
-  <section class="sheet on-label cut" id="cut" data-clip="Your turn" data-color="mint" style="--c:var(--mint)">
-    <div class="cut-word" aria-hidden="true"><div class="word half-a"></div><div class="word half-b"></div></div>
-    <div class="cut-in">
-      <div class="cut-copy">
-        <h2>Your turn. Cut on the beat.</h2>
-        <p>Editing is mostly knowing when. Hit the button every time the kick lands, and I'll play your edit back with shots from my own films.</p>
-        <div class="cut-score" id="cut-score" role="status"></div>
-        <div class="cut-act"><button class="btn big" id="cut-btn" type="button">Start the music</button><button class="btn big quiet" id="cut-reel" type="button" hidden>Watch how I cut a reel</button><p class="cut-tip" id="cut-tip"><span class="for-mouse">Then use the button or the <kbd>Space</kbd> bar. Sound helps.</span><span class="for-touch">Then tap the screen or the button. Sound helps.</span></p></div>
-      </div>
-      <div class="cut-room">
-        <div class="mon" id="cut-mon"><div class="mon-shot" id="cut-shot"></div><div class="mon-count" id="cut-count" aria-hidden="true"></div><span class="go" id="cut-go" aria-hidden="true">Start</span></div>
+  <!-- YOUR TURN: cut to the beat. The word is all there is until the music starts; then the monitor takes its place. Built by app/cut.js -->
+  <section class="shot cut" id="cut" data-clip="Your turn" data-color="mint" data-scene="mint" data-flush>
+    <div class="cut-room">
+      <div class="cut-word" aria-hidden="true"><div class="word half-a"></div><div class="word half-b"></div></div>
+      <div class="cut-set">
+        <div class="mon" id="cut-mon"><div class="mon-shot" id="cut-shot"></div><div class="mon-count" id="cut-count" aria-hidden="true"></div></div>
         <div class="beats" id="cut-beats" aria-hidden="true"></div>
       </div>
     </div>
+    <div class="low">
+      <div class="say">
+        <div class="cut-copy"><h2>Your turn. Cut on the beat.</h2><p>Press the button every time the kick lands, and I'll play your edit back with shots from my own films.</p></div>
+        <div class="cut-score" id="cut-score" role="status"></div>
+      </div>
+      <div class="do"><button class="link" id="cut-reel" type="button" hidden>Watch how I cut a reel</button><button class="btn" id="cut-btn" type="button">Start the music</button></div>
+    </div>
+  </section>
+
+  <section class="plain services" id="services" data-clip="Services" data-colors="violet,mango,mint,sky,rose">
+    <h2 data-c="services.statement">Edits that hold attention, motion that explains, and packaging that sells on the shelf.</h2>
+    <div class="rows" id="tracks"></div>
+    <p class="note" data-c="services.note">Open a category to watch the work. Most projects are short-form: property, brand and social video.</p>
   </section>
 
   <!-- PACKAGING: the Ortho Track bucket, then the same bucket with the visitor's brand on it. Built by app/wrap.js
-       To add another product, give it its own page under /packaging/<product>/ and list it in .pack-flat below. -->
-  <section class="sheet on-label wrap" id="packaging" data-clip="Packaging" data-color="rose" style="--c:var(--rose)">
-    <h2 class="vh">Packaging</h2>
-    <div class="show">
+       To add another product, give it its own page under /packaging/<product>/ and list it in .flat below. -->
+  <section class="wrap" id="packaging" data-clip="Packaging" data-color="rose" data-flush>
+    <div class="shot" id="wrap-shot" data-scene="rose">
       <div class="stage" id="stage">
         <div class="word" id="wrap-word"></div>
         <img class="stage-still" id="stage-still" src="/packaging/ortho-track/cutout.webp" alt="Ortho Track bucket with its wrap-around label and printed lid" width="1100" height="1100" loading="lazy">
         <canvas id="stage-3d" aria-label="3D bucket. Drag to turn it." role="img"></canvas>
       </div>
-      <form class="lab" id="lab">
-        <div class="lab-name"><label for="lab-brand">Put your brand on it</label><input id="lab-brand" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type a name"></div>
-        <div class="swatches" id="lab-colors" role="group" aria-label="Label colour"></div>
-        <div class="styles" id="lab-styles" role="group" aria-label="Label style"></div>
-        <div class="lab-act">
-          <button class="btn" id="lab-save" type="button">Save the picture</button>
-          <a class="btn quiet" id="lab-ask" href="#contact">Get the real one</a>
-          <button class="linky" id="lab-reset" type="button" hidden>Back to Ortho Track</button>
-        </div>
-      </form>
-    </div>
-    <div class="wrap-in">
-      <div class="wrap-info">
-        <h3>Ortho Track: cushioned walking track bucket</h3>
-        <p>A wrap-around label and printed lid for Ortho Track's 15&nbsp;mm shock-absorbing walking track system. The front sells the product at a glance; the back carries the 5-layer build-up, technical data and directions for use.</p>
-      </div>
-      <div class="wrap-info">
-        <dl class="facts">
-          <div><dt>Client</dt><dd>Ortho Track</dd></div>
-          <div><dt>Delivered</dt><dd>Label and lid artwork, dieline-fitted print files, 3D mockup, brand website</dd></div>
-          <div><dt>Live site</dt><dd><a href="https://orthotrack.fit/" target="_blank" rel="noopener">orthotrack.fit</a>, designed and built for the brand</dd></div>
-        </dl>
-        <a class="btn quiet" href="/packaging/ortho-track/" target="_blank" rel="noopener">Open the bucket full screen</a>
+      <div class="low">
+        <div class="say"><h2>Packaging you can turn around.</h2><p>Label and lid for Ortho Track, a cushioned walking track. <a class="link" href="/packaging/ortho-track/" target="_blank" rel="noopener">Open it full screen</a></p></div>
+        <form class="lab" id="lab">
+          <div class="lab-more" id="lab-more" hidden>
+            <div class="swatches" id="lab-colors" role="group" aria-label="Label colour"></div>
+            <div class="styles" id="lab-styles" role="group" aria-label="Label style"></div>
+          </div>
+          <div class="field"><label for="lab-brand">Put your brand on it</label><input id="lab-brand" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type a name"></div>
+          <div class="lab-act" id="lab-act" hidden>
+            <button class="btn" id="lab-save" type="button">Save the picture</button>
+            <a class="link" id="lab-ask" href="#contact">Get the real one</a>
+            <button class="link" id="lab-reset" type="button">Undo</button>
+          </div>
+        </form>
       </div>
     </div>
-    <div class="pack-flat">
-      <figure><img src="/packaging/ortho-track/label-flat-1600.webp" srcset="/packaging/ortho-track/label-flat-800.webp 800w, /packaging/ortho-track/label-flat-1600.webp 1600w, /packaging/ortho-track/label-flat.jpg 2400w" sizes="(max-width:700px) 92vw, 70vw" alt="Flat artwork of the Ortho Track wrap-around label" loading="lazy" width="2400" height="685"><figcaption>The label, flat: 326 mm around</figcaption></figure>
-      <figure><img src="/packaging/ortho-track/lid-flat-600.webp" srcset="/packaging/ortho-track/lid-flat-300.webp 300w, /packaging/ortho-track/lid-flat-600.webp 600w" sizes="260px" alt="Ortho Track lid artwork" loading="lazy" width="900" height="900"><figcaption>The lid: 107 mm across</figcaption></figure>
+    <div class="plain flat">
+      <div class="flat-art">
+        <img src="/packaging/ortho-track/label-flat-1600.webp" srcset="/packaging/ortho-track/label-flat-800.webp 800w, /packaging/ortho-track/label-flat-1600.webp 1600w, /packaging/ortho-track/label-flat.jpg 2400w" sizes="(max-width:700px) 92vw, 68vw" alt="Flat artwork of the Ortho Track wrap-around label" loading="lazy" width="2400" height="685">
+        <img src="/packaging/ortho-track/lid-flat-600.webp" srcset="/packaging/ortho-track/lid-flat-300.webp 300w, /packaging/ortho-track/lid-flat-600.webp 600w" sizes="(max-width:700px) 40vw, 20vw" alt="Ortho Track lid artwork" loading="lazy" width="900" height="900">
+      </div>
+      <p>The same label laid flat, 326 mm around. The front sells the product at a glance; the back carries the 5-layer build-up, technical data and directions for use. I also designed and built the brand's website, <a class="link" href="https://orthotrack.fit/" target="_blank" rel="noopener">orthotrack.fit</a>.</p>
     </div>
   </section>
 
-  <section class="services" id="services" data-clip="Services" data-colors="violet,mango,mint,sky,rose">
-    <div class="services-head">
-      <h2 data-c="services.statement">Edits that hold attention, motion that explains, and packaging that sells on the shelf.</h2>
-      <p data-c="services.note">Open a category to watch the work. Most projects are short-form: property, brand and social video.</p>
-    </div>
-    <div class="tracks" id="tracks"></div>
-  </section>
-
-  <!-- MOTION: an easing curve the visitor can shape, and then run the whole site on. Built by app/move.js -->
-  <section class="sheet on-label move" id="motion" data-clip="Motion" data-color="violet" style="--c:var(--violet)">
-    <div class="word" id="move-word"></div>
-    <div class="move-in">
-      <div class="move-copy">
-        <h2>Motion is all in the spacing.</h2>
-        <p>Pull the two handles. Where the dots bunch up it moves slowly, where they spread out it flies. When it feels right, run this whole website on your curve.</p>
-        <div class="presets" id="presets" role="group" aria-label="Ready-made curves"></div>
-        <div class="act"><button class="btn" id="curve-use" type="button">Run the site on it</button><button class="linky" id="curve-back" type="button" hidden>Back to mine</button></div>
-      </div>
-      <div class="graph" id="graph"></div>
-      <div class="spacing" id="spacing" aria-hidden="true"></div>
-    </div>
-  </section>
-
-  <section class="sites" id="websites" data-clip="Websites" data-color="sky" hidden>
-    <div class="services-head">
-      <h2>Websites, from Figma to live</h2>
-      <p>Sites I designed in Figma and built from scratch. Each one opens with the design file, the process and proof of the work.</p>
-    </div>
+  <section class="plain sites" id="websites" data-clip="Websites" data-color="sky" hidden>
+    <h2>Websites, designed in Figma and built from scratch.</h2>
     <div class="site-list" id="site-list"></div>
   </section>
 
-  <section class="sheet on-label about" id="about" data-clip="About" data-color="mango" style="--c:var(--mango)">
+  <!-- MOTION: an easing curve the visitor can shape, and then run the whole site on. Built by app/move.js -->
+  <section class="shot move" id="motion" data-clip="Motion" data-color="violet" data-scene="violet" data-flush>
+    <div class="graph" id="graph"></div>
+    <div class="low">
+      <div class="say"><h2>Motion is all in the spacing.</h2><p>Pull the two handles. When it feels right, run this whole website on your curve.</p></div>
+      <div class="do"><button class="link" id="curve-back" type="button" hidden>Back to mine</button><button class="btn" id="curve-use" type="button">Run the site on it</button></div>
+    </div>
+  </section>
+
+  <section class="plain about" id="about" data-clip="About" data-color="mango">
     <div class="about-pic"><img id="portrait" src="/media/profile-1784040982966.jpg" alt="Anmol Chandiok, eyes closed, in front of a round pool of golden light" loading="lazy" width="900" height="1232"></div>
     <div class="about-copy">
       <h2 class="vh">About</h2>
       <svg class="deva" viewBox="66 -1798 7824 1800" role="img" aria-label="अनमोल"><path d="M2112 -999 2091 -1266H1321L1342 -999ZM1520 0H1905V-1088H1520ZM66 -383 89 -82Q193 -39 322 -18Q450 2 609 2Q924 2 1067 -76Q1210 -155 1210 -278V-285Q1210 -347 1181 -396Q1152 -446 1074 -487Q995 -528 847 -562L837 -689Q973 -693 1052 -728Q1131 -764 1164 -820Q1198 -877 1198 -943V-954Q1198 -1048 1138 -1122Q1079 -1196 950 -1240Q822 -1283 614 -1283Q472 -1283 354 -1263Q235 -1243 137 -1207L110 -908Q217 -949 333 -971Q449 -993 570 -993Q710 -993 764 -966Q817 -939 817 -894V-890Q817 -856 792 -833Q768 -810 701 -798Q634 -785 505 -781L294 -776V-509L525 -502Q645 -499 711 -487Q777 -475 803 -454Q829 -432 829 -399V-393Q829 -361 804 -337Q779 -313 717 -300Q655 -288 545 -288Q421 -288 295 -314Q169 -340 66 -383ZM824 -712V-550L1025 -493L1034 -511Q1078 -496 1126 -483Q1174 -470 1230 -462Q1287 -454 1355 -454H1668V-732H1319Q1257 -732 1206 -730Q1156 -728 1112 -724Q1069 -720 1027 -714L1025 -724ZM3452 -1082H3068V0H3452ZM2995 -999H3659L3638 -1266H2974ZM3659 -999 3638 -1266H1987L2008 -999ZM3228 -767H2452V-475H3228ZM2304 -183H2649V-767H2309L2121 -655Q2128 -560 2153 -475Q2178 -390 2216 -317Q2255 -243 2304 -183ZM5081 -1082H4697V0H5081ZM4624 -999H5288L5267 -1266H4603ZM5288 -999 5267 -1266H3545L3566 -999ZM4836 -673H3990V-388H4836ZM4230 -1088H3849V-516H4230ZM3849 -146H4230V-659H3851L3675 -562Q3683 -478 3707 -403Q3732 -327 3768 -263Q3805 -199 3849 -146ZM5765 0V-1082H5381V0ZM5972 -999 5951 -1266H5174L5195 -999ZM4578 -1798V-1757L4792 -1586Q4872 -1523 4935 -1476Q4998 -1429 5060 -1394Q5121 -1358 5193 -1330Q5265 -1303 5362 -1278V-1214H5728V-1257Q5692 -1288 5628 -1342Q5563 -1395 5486 -1460Q5409 -1525 5331 -1590Q5253 -1656 5188 -1711Q5122 -1766 5084 -1798ZM7683 -1082H7299V0H7683ZM7226 -999H7890L7869 -1266H7205ZM5879 -999H7890L7869 -1266H5858ZM6493 -858Q6263 -858 6134 -742Q6006 -626 6006 -429Q6006 -299 6062 -193Q6119 -87 6219 0H6655V-7Q6537 -115 6470 -206Q6404 -298 6404 -404Q6404 -479 6440 -520Q6477 -561 6547 -561Q6615 -561 6645 -525Q6675 -489 6680 -415L6693 -221H7054L7067 -417Q7072 -491 7102 -525Q7132 -559 7195 -559Q7240 -559 7270 -538Q7300 -516 7312 -473L7314 -821Q7286 -837 7250 -846Q7213 -854 7163 -854Q7052 -854 6974 -803Q6896 -752 6867 -657H6858Q6827 -753 6738 -806Q6650 -858 6493 -858Z"/></svg>
-      <p class="about-big"><span>Anmol is Hindi for priceless.</span> <span>My quotes are friendlier than that.</span></p>
+      <p class="about-big">Anmol is Hindi for priceless. My quotes are friendlier than that.</p>
       <p id="about-text">I trained in VFX compositing and 3D, went freelance as an editor, and now script, shoot and cut property stories. On the side I design packaging and the websites that go with it.</p>
       <dl class="facts">
-        <div><dt>Based in</dt><dd>Delhi NCR, India</dd></div>
         <div><dt>Tools</dt><dd>After Effects, Premiere Pro, DaVinci Resolve</dd></div>
         <div><dt>Clients</dt><dd id="fact-clients">Square Foot Story, Stained Glass House, SKA Group</dd></div>
       </dl>
-      <div class="act" id="about-act"></div>
+      <div class="links" id="about-act"></div>
     </div>
   </section>
 
   <!-- JOURNEY: edit the stops in the #journey-data block near the end of this file. Built by app/journey.js -->
-  <section class="journey" id="journey" data-clip="Journey">
-    <div class="services-head">
-      <h2>Every place I've worked, on one timeline</h2>
-      <p><span class="for-mouse">Slide across the years.</span><span class="for-touch">Drag across the years.</span></p>
-    </div>
+  <section class="plain journey" id="journey" data-clip="Journey">
+    <h2>Every place I've worked, on one timeline.</h2>
     <div class="jr" id="jr"></div>
   </section>
 
-  <!-- CONTACT + CREDITS. Built by app/credits.js -->
-  <section class="end" id="contact" data-clip="Let's talk" data-color="text">
-    <h2 class="vh" data-c="contact.headline">Let's talk</h2>
-    <div class="talk" id="talk"></div>
-    <div class="ways" id="ways"></div>
-
-    <div class="yours" id="yours">
-      <div class="yours-copy">
-        <h3>And this was your cut</h3>
-        <p id="yours-text"></p>
-        <div class="lab-name"><label for="your-name">Your name, for the credits</label><input id="your-name" type="text" maxlength="12" autocomplete="given-name" autocapitalize="characters" spellcheck="false" placeholder="Type it here"></div>
-        <div class="act"><button class="btn" id="yours-save" type="button">Save my cut</button><button class="btn quiet" id="yours-share" type="button" hidden>Share it</button></div>
-      </div>
-      <canvas id="yours-card" width="1080" height="1350" role="img" aria-label="A poster of your visit: your name in stretched letters and a timeline of how long you spent in each section."></canvas>
+  <!-- CONTACT. Built by app/credits.js -->
+  <section class="end" id="contact" data-clip="Let's talk" data-color="text" data-scene="night" data-flush>
+    <div class="shot">
+      <h2 class="vh" data-c="contact.headline">Let's talk</h2>
+      <div class="talk" id="talk"></div>
+      <div class="ways" id="ways"></div>
     </div>
 
-    <div class="roll" id="roll"></div>
-    <footer class="foot"><span data-c="footer.note">© 2026 Anmol Chandiok</span><a href="#top">Back to the first frame</a></footer>
+    <!-- a poster of the visit, only there when somebody asks for it from the footer -->
+    <div class="yours" id="yours" hidden>
+      <canvas id="yours-card" width="1080" height="1350" role="img" aria-label="A poster of your visit: your name in stretched letters and a timeline of how long you spent in each section."></canvas>
+      <div class="yours-copy">
+        <h3>And this was your cut.</h3>
+        <p id="yours-text"></p>
+        <div class="field"><label for="your-name">Your name, for the credits</label><input id="your-name" type="text" maxlength="12" autocomplete="given-name" autocapitalize="characters" spellcheck="false" placeholder="Type it here"></div>
+        <div class="do"><button class="btn" id="yours-save" type="button">Save my cut</button><button class="link" id="yours-share" type="button" hidden>Share it</button></div>
+      </div>
+    </div>
+
+    <footer class="foot"><span data-c="footer.note">© 2026 Anmol Chandiok</span><button class="link" id="yours-open" type="button" aria-expanded="false" aria-controls="yours">Make a poster of your visit</button><button class="link" id="theme-link" type="button">Switch to dark</button><a class="link" href="#top">Back to the start</a></footer>
   </section>
 </main>
 
-<!-- THE TIMELINE: the page itself, as an edit. Built by app/timeline.js -->
+<!-- THE TIMELINE: the page itself, as an edit. A thin line until you go near it. Built by app/timeline.js -->
 <nav class="tl" id="tl" aria-label="Sections">
   <div class="tl-tools">
     <button class="icon" id="tl-play" type="button" aria-pressed="false" aria-label="Play the page"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
-    <button class="icon" id="tl-razor" type="button" aria-pressed="false" aria-label="Razor: cut anything on this page" title="Razor (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="2" y="6.4" width="20" height="11.2" rx="1.8" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M7 12h10" stroke="currentColor" stroke-width="2.1"/><circle cx="7" cy="12" r="1.9" fill="currentColor"/><circle cx="17" cy="12" r="1.9" fill="currentColor"/></g></svg><span class="tl-count" id="tl-count" hidden></span></button>
+    <button class="icon" id="tl-razor" type="button" aria-pressed="false" aria-label="Razor: cut anything on this page" title="Razor (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="2" y="6.4" width="20" height="11.2" rx="1.8" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M7 12h10" stroke="currentColor" stroke-width="2.1"/><circle cx="7" cy="12" r="1.9" fill="currentColor"/><circle cx="17" cy="12" r="1.9" fill="currentColor"/></g></svg></button>
   </div>
   <div class="tl-seq" id="tl-seq"><div class="tl-head" id="tl-head"><span id="tl-flag"></span></div></div>
-  <button class="icon" id="tl-sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="i-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="i-off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-  <p class="nudge" id="nudge" hidden><span>You can cut this page.</span><button type="button" id="nudge-go">Try it</button><button type="button" id="nudge-x" aria-label="Not now"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></p>
+  <div class="tl-tools">
+    <button class="icon" id="tl-sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="i-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="i-off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <button class="icon" id="theme-btn" type="button" aria-label="Switch between light and dark">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
 </nav>
 
 <dialog class="player" id="player" aria-labelledby="p-title">
