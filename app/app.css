@@ -181,6 +181,7 @@ p{text-wrap:pretty}
 .half-a{clip-path:polygon(-4% -4%,104% -4%,104% calc(var(--at,50%) - 9%),-4% calc(var(--at,50%) + 9%));transform:translate(calc(var(--off,1)*2.6vw),calc(var(--off,1)*-.5vw))}
 .half-b{clip-path:polygon(-4% calc(var(--at,50%) + 9%),104% calc(var(--at,50%) - 9%),104% 104%,-4% 104%);transform:translate(calc(var(--off,1)*-1.4vw),0)}
 .cut-in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,48px);margin-top:clamp(20px,2.6vw,38px);align-items:start}
+.cut-copy{display:flex;flex-direction:column}
 .cut-copy>p{margin-top:14px;font-size:1.08rem}
 .cut-act{margin-top:22px;display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
 .cut-tip{font-size:.92rem;flex:1 1 180px}
@@ -202,6 +203,8 @@ kbd{display:inline-block;padding:.1em .5em;border-radius:4px;background:var(--in
 .mon-card{width:100%;height:100%;display:grid;place-items:center;padding:6cqw;text-align:center;background:var(--c);color:var(--ink);font:900 11cqw/.94 var(--display);font-stretch:76%;letter-spacing:-.01em;text-wrap:balance}
 .mon-count{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:900 34cqw/1 var(--display);font-stretch:120%;pointer-events:none}
 .mon-count:not(:empty){background:rgb(18 18 20/.55)}
+.mon .go{left:14px;bottom:14px;padding:.75em 1em;font-size:1rem;transition:transform .35s var(--ease)}
+.mon:hover .go{transform:translateY(-3px)}
 .beats{position:relative;height:clamp(64px,7vw,92px);margin-top:7px;border-radius:9px;background:rgb(18 18 20/.13);overflow:hidden}
 .beats i{position:absolute;bottom:0;width:2px;margin-left:-1px;height:26%;background:rgb(18 18 20/.42)}
 .beats i.bar1{height:46%;background:var(--ink)}
@@ -411,11 +414,12 @@ html.razor .blade{display:block}
   .show{margin-bottom:0}.lab{margin:0 var(--in)}
   .cut-in,.wrap-in,.move-in,.about,.jr-stop,.yours,.services-head{grid-template-columns:minmax(0,1fr)}
   .cut-room{order:-1}
+  .cut-copy>p{order:2}
   .about-pic{min-height:0;aspect-ratio:1/1.12}
   .about-copy{padding:4px max(clamp(18px,3vw,48px),var(--in)) 28px}
   .jr-pics{height:clamp(220px,62vw,380px)}
   .move-copy{display:contents}
-  .move-copy>p{margin-top:-6px}
+  .move-copy>p{order:2;margin-top:-4px}
   .move-in .graph{max-width:440px;width:100%;justify-self:center}
   .spacing{order:0}.presets{order:3;margin:0}.move-copy .act{order:4}
 }
@@ -429,6 +433,7 @@ html.razor .blade{display:block}
   .top .icon{margin-left:auto}
   .top .btn{padding:.6em .95em;font-size:.88rem}
   .lede{grid-template-columns:1fr}
+  .name{min-height:clamp(290px,44vh,520px)}
   .ltr-name{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .ltr-pane{right:6px}
   .ltr .go{left:6px;bottom:6px;font-size:.78rem}
@@ -472,6 +477,7 @@ html.razor .blade{display:block}
   .cut-in,.move-in{display:contents}
   .cut-word,#move-word{height:auto;grid-area:1/1}
   .cut-copy{grid-area:2/1;margin-top:clamp(16px,2vw,30px)}
+  .cut-copy>p{order:0}
   .cut-room{grid-area:1/2/3/3}
   .spacing{grid-area:2/1;margin-top:clamp(8px,1vw,14px)}
   .move-copy{display:block;grid-area:3/1;margin-top:clamp(16px,1.8vw,26px)}
