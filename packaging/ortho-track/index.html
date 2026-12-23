@@ -2,59 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ortho Track bucket in 3D, packaging by Anmol Chandiok</title>
 <meta name="description" content="Turn the Ortho Track walking track bucket in 3D: wrap-around label and printed lid designed by Anmol Chandiok.">
 <meta name="theme-color" content="#FF86B8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-  @font-face{font-family:"Science Gothic";src:url(/app/fonts/science-gothic.woff2) format("woff2");font-weight:400 900;font-stretch:50% 150%;font-display:swap}
-  :root{ --ink:#121214; --panel:#ffffff; --room:#FF86B8; --display:"Science Gothic","Arial Black",Arial,sans-serif }
+  /* One shot, like the packaging screen on the home page (app/app.css): the bucket, a line of text bottom left, one action bottom right */
+  @font-face{font-family:"Libre Franklin";src:url(/app/fonts/libre-franklin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+  :root{--rose:#FF86B8;--ink:#121214;--pad:max(clamp(20px,5.5vw,108px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:var(--room);color:var(--ink);font:700 15px/1.2 var(--display);font-stretch:90%}
-  #stage{position:relative;width:100%;height:100vh;height:100dvh;min-height:520px;overflow:hidden;background:var(--room)}
+  html,body{height:100%;background:var(--rose);color:var(--ink);font:400 17px/1.6 "Libre Franklin","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  #stage{position:relative;width:100%;height:100vh;height:100svh;min-height:320px;overflow:hidden}
   canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
   canvas:active{cursor:grabbing}
-  .hud{position:absolute;pointer-events:none;inset:0;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between}
-  .title{font-weight:900;font-size:clamp(1.7rem,3.3vw,3.4rem);line-height:.96;font-stretch:76%;max-width:7em}
-  .title a{display:inline-block;margin-bottom:14px;padding:12px 0;font-size:1rem;font-weight:700;font-stretch:90%;color:inherit;pointer-events:auto;text-underline-offset:.25em}
-  .title h1{font:inherit;font-stretch:inherit}
-  .bar{align-self:center;display:flex;align-items:center;gap:4px;padding:6px;background:var(--panel);border-radius:11px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:100%}
-  .sep{width:2px;height:24px;background:#D8D8DC;margin:0 6px}
-  button{font:700 .92rem/1 var(--display);font-stretch:88%;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 13px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
-  button:hover{background:#EAEAED}
-  button.on{background:var(--ink);color:#fff}
-  :focus-visible{outline:3px solid #FF4A1C;outline-offset:2px}
-  .hint{position:absolute;right:24px;top:36px;font-size:1rem;pointer-events:none}
-  .loader{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .6s}
-  @media (max-width:720px){.hud{padding:14px}.hint{display:none}button{padding:0 10px}}
-  /* ?embed: used inside the portfolio card; the page around it carries the title */
-  .embed .title,.embed .hint{display:none}
-  .embed #stage{height:100%;min-height:0}
-  html.embed,html.embed body{height:100%}
-  .embed .hud{padding:14px}
-  .embed .bar{margin-top:auto;transform:scale(.94);transform-origin:50% 100%}
-  @media (max-width:560px){.embed [data-view],.embed .sep{display:none}}
+  a{color:inherit;text-underline-offset:.3em;text-decoration-thickness:1px}
+  button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;white-space:nowrap}
+  .back{position:absolute;left:var(--pad);top:calc(14px + env(safe-area-inset-top,0px));display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:600;text-decoration:none}
+  .low{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px clamp(28px,6vw,110px);align-items:end;padding:0 var(--pad) calc(clamp(20px,5.5vh,56px) + env(safe-area-inset-bottom,0px));pointer-events:none}
+  .low button{pointer-events:auto}
+  h1{text-wrap:balance;margin-bottom:.3em;font-weight:500;font-size:clamp(1.4rem,1.95vw,2rem);line-height:1.2;letter-spacing:-.022em}
+  .say{font-size:clamp(1rem,.9rem + .3vw,1.2rem)}
+  .views{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:6px;font-size:1rem}
+  .views button.on{font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.45em}
+  .do{display:flex;align-items:center;gap:12px 26px}
+  .link{font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+  .link:hover{text-decoration-thickness:2px}
+  .do .btn{min-height:50px;min-width:7.6em;padding:.7em 1.5em;border-radius:8px;background:var(--ink);color:var(--rose);font-weight:600;line-height:1.1}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+  .loader{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .6s;pointer-events:none}
+  .still{width:min(64vh,82vw);height:auto;margin-bottom:12vh}
+  @media (max-width:860px) and (min-height:521px){.low{grid-template-columns:minmax(0,1fr)}.do{flex-direction:row-reverse;justify-content:flex-end}}
+  @media (max-height:520px){.say p{display:none}.low{padding-bottom:12px}.do{min-height:44px}.do .btn{min-height:44px}}
+  @media (max-width:700px){html{font-size:16px}body{font-size:16px}.views{gap:0 20px}}
 </style>
 </head>
 <body>
-<script>if (/[?&]embed/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <main id="stage">
-  <div class="loader" id="loader">Loading the bucket</div>
-  <div class="hud">
-    <div class="title"><a href="/#packaging">Back to the portfolio</a><h1>Ortho Track walking track bucket</h1></div>
-    <div class="bar">
-      <button data-view="front" class="on">Front</button>
-      <button data-view="frontLeft">Left</button>
-      <button data-view="frontRight">Right</button>
-      <button data-view="back">Back</button>
-      <button data-view="top">Top</button>
-      <span class="sep"></span>
-      <button id="lidBtn">Open lid</button>
-      <button id="spinBtn">Spin</button>
+  <div class="loader" id="loader" role="status">Loading the bucket</div>
+  <a class="back" href="/#packaging"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to the portfolio</a>
+  <div class="low" id="low">
+    <div class="say">
+      <h1>Ortho Track, all the way round.</h1>
+      <p>Drag to turn it, scroll or pinch to zoom.</p>
+      <div class="views" role="group" aria-label="Side to look at">
+        <button type="button" data-view="front" class="on" aria-pressed="true">Front</button>
+        <button type="button" data-view="frontLeft" aria-pressed="false">Left</button>
+        <button type="button" data-view="frontRight" aria-pressed="false">Right</button>
+        <button type="button" data-view="back" aria-pressed="false">Back</button>
+        <button type="button" data-view="top" aria-pressed="false">Top</button>
+      </div>
     </div>
+    <div class="do"><button type="button" class="link" id="spinBtn">Spin</button><button type="button" class="btn" id="lidBtn">Open lid</button></div>
   </div>
-  <div class="hint">Drag to turn, scroll to zoom</div>
+  <noscript><style>.loader,.views,.do{display:none!important}</style><div class="loader" style="display:grid!important"><img class="still" src="/packaging/ortho-track/cutout.webp" alt="Ortho Track bucket with its wrap-around label and printed lid" width="1100" height="1100"></div></noscript>
 </main>
 
 <script type="importmap">
@@ -73,8 +74,13 @@ const LABEL_SRC = "/packaging/ortho-track/label.webp";
 const LID_SRC   = "/packaging/ortho-track/lid.jpg";
 
 const stage = document.getElementById('stage');
-const EMBED = document.documentElement.classList.contains('embed');
-const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true }); }
+catch (e) {   // no 3D on this device: show the picture instead
+  document.getElementById('loader').innerHTML = '<img class="still" src="/packaging/ortho-track/cutout.webp" alt="Ortho Track bucket with its wrap-around label and printed lid" width="1100" height="1100">';
+  document.querySelectorAll('.views,.do,.say p').forEach(x => x.remove()); throw e;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -99,9 +105,7 @@ controls.minDistance = 22;
 controls.maxDistance = 75;
 controls.minPolarAngle = 0.15;
 controls.maxPolarAngle = Math.PI / 2 - 0.04;
-controls.autoRotate = EMBED;
 controls.autoRotateSpeed = 1.4;
-if (EMBED) { controls.enableZoom = false; renderer.domElement.style.touchAction = 'pan-y'; }
 
 // Lights: soft neutral studio
 const key = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -129,10 +133,7 @@ function tex(src){
   return t;
 }
 let pending = 2;
-function onAssetLoaded(){ if(--pending === 0){ const l=document.getElementById('loader'); l.style.opacity=0; setTimeout(()=>l.remove(),700); intro.start = performance.now();
-  // tell the portfolio page the model has landed, so it can drop its still placeholder
-  if (EMBED && parent !== window) setTimeout(() => { try { parent.postMessage({ type:'pack-ready' }, location.origin); } catch (e) {} }, intro.dur);
-} }
+function onAssetLoaded(){ if(--pending === 0){ const l=document.getElementById('loader'); l.style.opacity=0; setTimeout(()=>l.remove(),700); intro.start = performance.now(); } }
 
 const plastic = new THREE.MeshPhysicalMaterial({
   color:0xf7f7f6, roughness:0.2, metalness:0, clearcoat:1.0, clearcoatRoughness:0.08, envMapIntensity:1.3, side:THREE.DoubleSide
@@ -219,38 +220,39 @@ scene.add(blob);
 let lidOpen = false, lidT = 0, resumeTimer;
 const lidBtn = document.getElementById('lidBtn');
 const spinBtn = document.getElementById('spinBtn');
-let spinWanted = EMBED;
-if (EMBED) document.getElementById('spinBtn').classList.add('on');
-lidBtn.onclick = () => { lidOpen = !lidOpen; lidBtn.textContent = lidOpen ? 'Close lid' : 'Open lid'; lidBtn.classList.toggle('on', lidOpen); };
-spinBtn.onclick = () => { spinWanted = !spinWanted; controls.autoRotate = spinWanted; spinBtn.classList.toggle('on', spinWanted); };
+let spinWanted = false;
+lidBtn.onclick = () => { lidOpen = !lidOpen; lidBtn.textContent = lidOpen ? 'Close lid' : 'Open lid'; };
+spinBtn.onclick = () => { spinWanted = !spinWanted; controls.autoRotate = spinWanted; spinBtn.textContent = spinWanted ? 'Stop' : 'Spin'; };
 controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
 controls.addEventListener('end', () => { clearTimeout(resumeTimer); if (spinWanted) resumeTimer = setTimeout(() => controls.autoRotate = true, 2500); });
 
 // Camera views (smooth fly-to)
 const VIEWS = { front:[0,0.22], frontLeft:[-0.75,0.22], frontRight:[0.75,0.22], back:[Math.PI,0.22], top:[0,1.35] };
 let fly = null;
-document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
-  document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
+const views = [...document.querySelectorAll('[data-view]')], mark = b => views.forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+views.forEach(b => b.onclick = () => {
+  mark(b);
   const [az, el] = VIEWS[b.dataset.view];
   const r = camera.position.distanceTo(controls.target);
   const to = new THREE.Vector3(Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)).multiplyScalar(r).add(controls.target);
-  fly = { from: camera.position.clone(), to, t0: performance.now(), dur: 900 };
+  fly = { from: camera.position.clone(), to, t0: performance.now(), dur: calm ? 1 : 900 };
   controls.autoRotate = false;
 });
-controls.addEventListener('start', () => { fly = null; document.querySelectorAll('[data-view]').forEach(x => x.classList.remove('on')); });
+controls.addEventListener('start', () => { fly = null; mark(null); });
 
-// Resize to the container, so it works full-page or inside any section
+// Fit the bucket into the room above the text, whatever the shape of the screen
 function resize(){
-  const w = stage.clientWidth, h = stage.clientHeight;
+  const w = stage.clientWidth, h = stage.clientHeight, top = 50, room = Math.max(h * .42, h - document.getElementById('low').offsetHeight - top);
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.position.sub(controls.target).setLength(EMBED ? (w < 640 ? 52 : 46) : (w < 640 ? 56 : 40)).add(controls.target);
-  camera.updateProjectionMatrix();
+  const tan = Math.tan(camera.fov * Math.PI / 360), tall = 14.2 * h / room / (2 * tan), wide = 15.4 / (2 * tan * camera.aspect);
+  camera.position.sub(controls.target).setLength(Math.min(controls.maxDistance, Math.max(tall, wide))).add(controls.target);
+  camera.setViewOffset(w, h, 0, h / 2 - (top + room / 2), w, h);   // centre it there
 }
 new ResizeObserver(resize).observe(stage); resize();
 
 // Animation
-const intro = { start: Infinity, dur: 1800 };
+const intro = { start: Infinity, dur: calm ? 1 : 1800 };
 const ease = t => 1 - Math.pow(1 - t, 4);
 const easeIO = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 let last = performance.now();

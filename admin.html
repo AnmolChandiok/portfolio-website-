@@ -957,7 +957,7 @@
         '<label class="sw"><input type="checkbox" data-k="featured"' + (v.featured ? ' checked' : '') + '> Featured</label>' +
         '<label class="sw"><input type="checkbox" data-k="hidden"' + (v.hidden ? ' checked' : '') + '> Hide from site</label>' +
       '</div>' +
-      '<div class="f"><div class="hint">Featured videos get the first letters of your name on the opening screen.</div></div>' +
+      '<div class="f"><div class="hint">Featured videos are the first to go into the letters of your name on the opening screen.</div></div>' +
 
       '<div style="display:flex;gap:10px;padding-top:18px;border-top:1px solid var(--line)">' +
         '<a class="btn ghost sm" href="https://www.youtube.com/watch?v=' + esc(v.id) + '" target="_blank" rel="noopener">Open on YouTube ↗</a>' +
@@ -1674,7 +1674,7 @@
   // index.html reads exactly these keys — nothing here is decorative.
   var CONTENT_FIELDS = [
     { group: 'Header', key: 'nav.brand', label: 'Your name',
-      hint: 'Top left, and the big letters of the opening screen. Each letter shows one of your videos.' },
+      hint: 'The big letters of the opening screen. Each letter opens and shows one of your projects.' },
     { group: 'Header', key: 'nav.cta', label: 'Button, top right' },
 
     { group: 'Opening screen', key: 'hero.intro', label: 'Intro paragraph under your name', big: true,
@@ -1697,7 +1697,7 @@
     { group: 'Services', key: 'services.item4Desc', label: 'Category 4 — description', big: true },
 
     { group: 'Clients', key: 'clients.list', label: 'Client names', big: true,
-      hint: 'Comma-separated. Shown in About and in the closing credits.' },
+      hint: 'Comma-separated. Shown in About.' },
 
     { group: 'Contact', key: 'contact.headline', label: 'Big headline' },
     { group: 'Contact', key: 'contact.email', label: 'Email address' },

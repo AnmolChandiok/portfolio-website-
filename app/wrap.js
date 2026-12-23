@@ -117,7 +117,7 @@ export default async function wrap() {
   const print = () => { drawLabel(own.a, state.brand, state.color, state.style); drawLid(own.b, state.brand, state.color, state.style); own.label.needsUpdate = own.lid.needsUpdate = true; };
   const wa = () => { const t = state.brand ? `Hi Anmol, I put "${state.brand}" on a bucket on your website. Can you design the real packaging?` : 'Hi Anmol, I need packaging designed.'; const n = D.phone.replace(/\D/g, ''); $('lab-ask').href = n ? `https://wa.me/${n}?text=${encodeURIComponent(t)}` : `mailto:${D.email}?subject=Packaging&body=${encodeURIComponent(t)}`; $('lab-ask').target = '_blank'; $('lab-ask').rel = 'noopener'; }; wa();
   function update() {
-    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-more').hidden = $('lab-act').hidden = $('lab-reset').hidden = !mine; $('lab').classList.toggle('mine', mine); if (mine) print(); wake();
+    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-more').hidden = $('lab-act').hidden = $('lab-reset').hidden = !mine; $('lab').classList.toggle('mine', mine); shot.classList.toggle('mine', mine); if (mine) print(); wake();
     shot.dataset.scene = mine ? ROOM[state.color] : 'rose'; emit('light');
     if (mine === isOwn) return; isOwn = mine; clearTimeout(swapT); vy = 0; const now = (yaw + whip.v) % (Math.PI * 2);
     if (calm()) { wear(mine); yaw = 0; whip.set(0); return; }

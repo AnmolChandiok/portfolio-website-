@@ -5,166 +5,153 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Website case study — Anmol Chandiok</title>
 <meta name="description" content="A website designed in Figma and built from scratch by Anmol Chandiok: the Figma file, the process and the live site.">
-<meta name="theme-color" content="#F1F1F2">
+<meta name="theme-color" content="#F5F5F6" id="theme-color">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
-(function(){var t=null;try{t=localStorage.getItem("anmol-theme")}catch(e){}if(t!=="dark")t="light";document.documentElement.setAttribute("data-theme",t)})();
+(function(){var t=null;try{t=localStorage.getItem("anmol-theme")}catch(e){}if(t!=="dark")t="light";document.documentElement.setAttribute("data-theme",t);if(t==="dark")document.getElementById("theme-color").content="#131315"})();
 </script>
-<link rel="preload" href="/app/fonts/science-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/app/fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Website case study. Everything on this page comes from data/websites.json; files live in websites/<slug>/.
-   Colours and type match the home page (app/app.css). Websites carry the blue label there, so blue leads here. */
-@font-face{font-family:"Science Gothic";src:url(/app/fonts/science-gothic.woff2) format("woff2");font-weight:400 900;font-stretch:50% 150%;font-display:swap}
+   Same rules as the home page (app/app.css): one thing at a time, no boxes, plenty of air, one filled button on a screen. */
 @font-face{font-family:"Libre Franklin";src:url(/app/fonts/libre-franklin.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{
-  --sky:#39B8F2;--mint:#27D3A2;--mango:#FFC23C;--rose:#FF86B8;--violet:#9B87F5;--dark:#121214;
-  --bg:#F1F1F2;--surface:#fff;--ink:#121214;--muted:#5C5C65;--ghost:#B9B9C0;--line:#D8D8DC;--tone:#E5E5E8;--accent:#FF4A1C;
-  --f-display:"Science Gothic","Arial Black",Arial,sans-serif;--f-sans:"Libre Franklin","Helvetica Neue",Arial,sans-serif;
-  --gutter:max(clamp(14px,1.7vw,28px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--r:7px;--r-card:10px;--seam:clamp(4px,.5vw,7px);--ease:cubic-bezier(.2,.8,.2,1);color-scheme:light
+  --ground:#F5F5F6;--text:#121214;--dim:#5E5E67;--hair:rgb(18 18 20/.15);--tone:rgb(18 18 20/.07);--ink:#121214;--head:#FF4A1C;
+  --pad:max(clamp(20px,5.5vw,108px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--gap:clamp(110px,13vh + 5vw,250px);--r:8px;--ease:cubic-bezier(.2,.8,.2,1);color-scheme:light
 }
-:root[data-theme="dark"]{--bg:#141416;--surface:#1E1E22;--ink:#F4F4F6;--muted:#A6A6B0;--ghost:#55555E;--line:#38383F;--tone:#27272C;color-scheme:dark}
+:root[data-theme="dark"]{--ground:#131315;--text:#F2F2F4;--dim:#A3A3AD;--hair:rgb(255 255 255/.18);--tone:rgb(255 255 255/.09);color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{overflow-x:clip}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f-sans);-webkit-font-smoothing:antialiased}
-a{color:inherit}
+body{margin:0;background:var(--ground);color:var(--text);font:400 17px/1.6 "Libre Franklin","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.3em;text-decoration-thickness:1px}
 img{display:block;max-width:100%}
-h1,h2,h3{font-family:var(--f-display);font-weight:800;font-stretch:80%;letter-spacing:-.012em;line-height:1.02;margin:0;text-wrap:balance}
-p{margin:0;text-wrap:pretty}
-button{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
-.wrap{padding-inline:var(--gutter)}
-.eyebrow{font-weight:600;font-size:1rem}
-.btn{display:inline-flex;align-items:center;gap:.6em;min-height:46px;padding:.7em 1.2em;border-radius:var(--r);border:0;cursor:pointer;white-space:nowrap;font:700 .95rem/1 var(--f-display);font-stretch:92%;text-decoration:none;transition:transform .35s var(--ease)}
-.btn:hover{transform:translateY(-3px)}
-.btn-ink{background:var(--ink);color:var(--bg)}
-.btn-ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
-.hero .btn-ink,.cta .btn-ink{background:var(--dark);color:#fff}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--mint);flex:none}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.022em;text-wrap:balance}
+p,dl,dd{margin:0;text-wrap:pretty}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:4px}
+.wrap{padding-inline:var(--pad)}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.7em;min-height:50px;padding:.7em 1.5em;border-radius:var(--r);background:var(--text);color:var(--ground);font-weight:600;line-height:1.1;text-decoration:none;white-space:nowrap;transition:transform .35s var(--ease)}
+.btn:hover{transform:translateY(-2px)}
+.link{display:inline-flex;align-items:center;gap:.5em;min-height:44px;font-weight:500;text-decoration-line:underline;white-space:nowrap}
+.link:hover{text-decoration-thickness:2px}
+.link svg,.btn svg{width:11px;height:11px}
 
 /* top bar */
-.bar{position:sticky;top:0;z-index:20;background:var(--bg)}
-.bar .wrap{display:flex;align-items:center;gap:8px;height:60px}
-.back{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font:800 1rem/1 var(--f-display);font-stretch:92%}
-.bar .sp{margin-left:auto}
-.bar .btn{min-height:44px}
-.theme-btn{order:-1;width:44px;height:44px;border:0;border-radius:var(--r);background:transparent;display:grid;place-items:center;cursor:pointer;margin-left:auto}
-.theme-btn:hover{background:var(--tone)}
-.bar .back{order:-2}.bar .sp{display:none}
-[data-theme="dark"] .i-moon,[data-theme="light"] .i-sun{display:none}
+.bar .wrap{display:flex;align-items:center;gap:20px;height:72px}
+.back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-right:auto;font-weight:600;text-decoration:none}
 
 /* draft banner */
-.draft{background:var(--mango);color:var(--dark);font-size:.95rem}
+.draft{background:#FFC23C;color:var(--ink);font-size:.95rem}
 .draft .wrap{padding-block:12px}
 
-/* hero: one big clip on the blue label */
-.hero{margin:0 var(--seam);padding:clamp(20px,2.4vw,38px) max(clamp(20px,2.4vw,38px),var(--gutter));border-radius:clamp(10px,1vw,14px);background:var(--sky);color:var(--dark)}
-.hero h1{font-size:clamp(2.6rem,8.6vw,8.4rem);font-weight:900;font-stretch:88%;line-height:.92;margin:clamp(26px,5vw,80px) 0 clamp(14px,1.6vw,24px)}
-.hero .tag{font-size:clamp(1.1rem,1.7vw,1.5rem);line-height:1.4;max-width:40ch}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:var(--seam);margin:clamp(26px,3.4vw,52px) 0 0}
-.facts div{padding:12px 14px 14px;border-radius:var(--r);background:rgb(18 18 20/.1);min-width:0}
-.facts dt{font-weight:600;font-size:.92rem}
-.facts dd{margin:4px 0 0;font:800 1.1rem/1.15 var(--f-display);font-stretch:84%;overflow-wrap:anywhere}
-.acts{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+/* first screen: the name, a line about it, what to do next */
+.hero{min-height:calc(100vh - 72px);min-height:calc(100svh - 72px);display:grid;grid-template-columns:minmax(0,1fr);align-content:space-between;gap:48px;padding-block:clamp(40px,11vh,130px) clamp(28px,6vh,64px)}
+.hero h1{max-width:14em;font-size:clamp(2.3rem,6.2vw,6.6rem);line-height:1.02;letter-spacing:-.045em}
+.low{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:26px clamp(28px,6vw,110px);align-items:end}
+.tag{max-width:35em;font-size:clamp(1rem,.9rem + .3vw,1.2rem)}
+.acts{display:flex;align-items:center;gap:10px 26px;flex-wrap:wrap}
+.cover img{width:100%;height:auto;border-radius:var(--r)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:30px clamp(24px,4vw,72px)}
+.facts dt{color:var(--dim)}
+.facts dd{overflow-wrap:anywhere}
 
 /* sections */
-section.blk{padding-block:clamp(44px,6vw,92px) 0}
-.blk-head{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px clamp(20px,4vw,64px);align-items:end;margin-bottom:clamp(18px,2.2vw,32px)}
-.blk-head h2{font-size:clamp(2rem,3.9vw,3.7rem);margin-top:6px}
-.blk-head p:not(.eyebrow){max-width:44ch}
-.blk-head .tabs{justify-self:end}
-.summary{font:800 clamp(1.35rem,2.5vw,2.3rem)/1.16 var(--f-display);font-stretch:78%;max-width:34ch}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:22px}
-.chip{padding:.62em .85em;border-radius:5px;background:var(--tone);font-weight:600;font-size:.92rem;line-height:1}
+.blk{padding-top:var(--gap)}
+.blk-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px clamp(28px,6vw,110px);align-items:end;margin-bottom:clamp(36px,7vh,80px)}
+.blk-head h2{max-width:17em;font-size:clamp(1.75rem,3.2vw,3.4rem);line-height:1.16}
+.blk-head p{grid-column:1/-1;max-width:38em;color:var(--dim)}
+.summary{max-width:27em;font-weight:500;font-size:clamp(1.4rem,2.3vw,2.4rem);line-height:1.34;letter-spacing:-.022em}
+.stack{margin-top:clamp(36px,7vh,80px);color:var(--dim)}
 
-/* tabs */
-.tabs{display:inline-flex;gap:5px;flex-wrap:wrap;max-width:100%}
-.tabs button{min-height:44px;border:0;background:var(--tone);padding:0 1em;border-radius:var(--r);cursor:pointer;font:700 .9rem/1 var(--f-display);font-stretch:88%}
-.tabs button.on{background:var(--sky);color:var(--dark)}
+/* words that switch between two views */
+.tabs{display:flex;gap:4px 26px;flex-wrap:wrap}
+.tabs button{min-height:44px;color:var(--dim)}
+.tabs button.on{color:var(--text);font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.45em}
 
-/* the live site and the Figma file sit in a clip, name strip on top */
-.frame{border-radius:var(--r-card);overflow:hidden;background:var(--sky);color:var(--dark);padding:0 4px 4px}
-.chrome{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 10px;font-weight:600;font-size:.95rem}
-.chrome .lights{display:none}
-.chrome .addr{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chrome a{white-space:nowrap;text-underline-offset:.2em}
-.viewport{position:relative;height:min(80vh,820px);border-radius:7px;overflow:hidden;background:var(--dark);display:flex;justify-content:center}
+/* the live site and the Figma file */
+.chrome{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;margin-bottom:10px}
+.chrome .addr{min-width:0;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewport{position:relative;height:min(80vh,820px);border-radius:var(--r);overflow:hidden;background:var(--tone);display:flex;justify-content:center}
 .viewport iframe{border:0;width:100%;height:100%;background:#fff;transition:width .55s var(--ease)}
 .viewport.mobile iframe{width:390px;max-width:100%}
-.figma-note{margin-top:12px;color:var(--muted);font-size:.95rem}
+.figma-note{max-width:38em;margin-top:18px;color:var(--dim)}
 
 /* empty slots (draft view only) */
-.slot{display:grid;place-items:center;text-align:center;gap:8px;padding:28px;min-height:220px;border:2px dashed var(--ghost);border-radius:var(--r-card);color:var(--muted);font-size:.95rem}
-.slot b{color:var(--ink);font-weight:700;display:block;margin-bottom:4px}
+.slot{display:grid;place-items:center;text-align:center;gap:8px;padding:28px;min-height:220px;border:1px dashed var(--dim);border-radius:var(--r);color:var(--dim)}
+.slot b{display:block;margin-bottom:4px;color:var(--text);font-weight:600}
 .slot code{font-weight:600;font-family:inherit;background:var(--tone);padding:.15em .4em;border-radius:4px}
 
-/* compare */
-.cmp{position:relative;border-radius:var(--r-card);overflow:hidden;background:var(--tone);user-select:none;touch-action:pan-y}
+/* compare: drag the orange line */
+.cmp{position:relative;border-radius:var(--r);overflow:hidden;background:var(--tone);user-select:none;touch-action:pan-y}
 .cmp img{width:100%;height:auto}
 .cmp .top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
 .cmp .top img{width:100%;height:100%;object-fit:cover;object-position:top}
-.cmp .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:4px;background:var(--accent);transform:translateX(-2px);pointer-events:none}
-.cmp .handle::after{content:"";position:absolute;top:0;left:50%;width:26px;height:24px;background:var(--accent);transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.cmp .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--head);transform:translateX(-1px);pointer-events:none}
+.cmp .handle::after{content:"";position:absolute;top:0;left:50%;width:19px;height:17px;background:var(--head);transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0 50%)}
 .cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
-.cmp .lbl{position:absolute;bottom:12px;padding:.6em .8em;border-radius:5px;background:var(--dark);color:#fff;font:700 .86rem/1 var(--f-display);font-stretch:90%;pointer-events:none}
-.cmp .lbl.l{left:12px}.cmp .lbl.r{right:12px}
-.cmp-cap{margin-top:10px;font-weight:600;font-size:.95rem}
-.cmp-list{display:grid;gap:28px}
+.cmp-cap{display:flex;justify-content:space-between;gap:16px;margin-top:14px}
+.cmp-cap span{color:var(--dim)}
+.cmp-list{display:grid;gap:clamp(56px,10vh,110px)}
 
 /* process */
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.step{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1.4fr) minmax(0,1fr);gap:4px;align-items:stretch}
-.step>*{border-radius:var(--r);background:var(--tone)}
-.step .when{padding:14px;background:var(--sky);color:var(--dark);font:800 1.1rem/1.1 var(--f-display);font-stretch:84%}
-.step>div{padding:14px 18px 18px}
-.step h3{font-size:1.4rem;font-stretch:86%}
-.step p{margin-top:6px}
-.step img{cursor:zoom-in;width:100%;height:100%;object-fit:cover;object-position:top;min-height:130px}
+.steps{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--hair)}
+.step{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr) minmax(0,3fr);gap:14px clamp(24px,5vw,90px);align-items:start;padding:clamp(24px,4.6vh,44px) 0;border-top:1px solid var(--hair)}
+.step .when{color:var(--dim)}
+.step h3{font-size:clamp(1.3rem,1.8vw,1.8rem);line-height:1.2}
+.step p{max-width:34em;margin-top:8px;color:var(--dim)}
+.step img{cursor:zoom-in;width:100%;height:auto;max-height:220px;object-fit:cover;object-position:top;border-radius:6px}
 
 /* proof */
-.proof{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:var(--seam)}
-.card{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-card);overflow:hidden;min-width:0;text-decoration:none;color:inherit;transition:transform .4s var(--ease)}
-.card:hover{transform:translateY(-4px)}
-.card .media{aspect-ratio:4/3;margin:4px 4px 0;border-radius:7px;background:var(--tone);overflow:hidden;display:grid;place-items:center;color:var(--muted)}
+.proof{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start;gap:clamp(48px,8vh,84px) clamp(28px,4vw,72px)}
+.card{display:block;min-width:0;text-align:left;text-decoration:none}
+.card .media{aspect-ratio:4/3;border-radius:6px;background:var(--tone);overflow:hidden;display:grid;place-items:center;color:var(--dim)}
 .card .media img{width:100%;height:100%;object-fit:cover;object-position:top}
-.card .media svg{width:40px;height:40px}
-.card .body{padding:14px 16px 18px;display:grid;gap:6px}
-.card h3{font-size:1.25rem;font-stretch:88%}
-.card p{color:var(--muted);font-size:.98rem}
-.card .open{font-weight:600;font-size:.95rem;text-decoration:underline;text-underline-offset:.25em;margin-top:4px}
-button.card{border:0;padding:0;text-align:left;cursor:zoom-in}
-.card.empty{border:2px dashed var(--ghost);background:transparent}
-.card.empty .open{text-decoration:none}
+.card .media svg{width:36px;height:36px}
+.card .body{padding-top:18px}
+.card h3{font-weight:600;font-size:1.05rem;letter-spacing:0}
+.card p{margin-top:4px;color:var(--dim)}
+.card .open{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+button.card{cursor:zoom-in}
+.card.empty .open{text-decoration:none;color:var(--dim)}
 
 /* files */
-.files{display:grid;gap:4px}
-.files a{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:60px;padding:0 18px;border-radius:var(--r);background:var(--tone);text-decoration:none;font-weight:600;transition:background .2s,color .2s}
-.files a:hover{background:var(--sky);color:var(--dark)}
-.files .ext{font:700 .9rem/1 var(--f-display);font-stretch:88%}
+.files{border-bottom:1px solid var(--hair)}
+.files a{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:72px;border-top:1px solid var(--hair);text-decoration:none}
+.files a:hover span:first-child{text-decoration:underline;text-decoration-thickness:1px}
+.files .ext{color:var(--dim)}
 
 /* quote */
-blockquote{margin:0;font:800 clamp(1.6rem,3.6vw,3.2rem)/1.08 var(--f-display);font-stretch:78%;max-width:26ch}
-.who{margin-top:18px}
-.who b{font-weight:700}
+blockquote{margin:0;max-width:20em;font-weight:500;font-size:clamp(1.75rem,3.6vw,3.8rem);line-height:1.18;letter-spacing:-.03em;text-wrap:balance}
+.who{margin-top:28px;color:var(--dim)}
+.who b{font-weight:600;color:var(--text)}
 
-/* footer cta */
-.cta{margin:clamp(56px,8vw,120px) var(--seam) var(--seam);padding:clamp(24px,3.4vw,56px) max(clamp(24px,3.4vw,56px),var(--gutter));border-radius:clamp(10px,1vw,14px);background:var(--mango);color:var(--dark)}
-.cta h2{font-size:clamp(2.4rem,7.4vw,7rem);font-weight:900;line-height:.94;margin:clamp(20px,3vw,48px) 0 0}
-footer{padding-block:20px 28px;font-size:.95rem}
-footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* the end */
+.cta{padding-block:var(--gap)}
+.cta h2{max-width:14em;margin-bottom:clamp(28px,5vh,56px);font-size:clamp(2.1rem,5vw,5.4rem);line-height:1.06;letter-spacing:-.04em}
+footer{padding-block:20px 34px;color:var(--dim);font-size:.95rem}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:4px 26px;flex-wrap:wrap}
+footer .link{font-weight:400}
 
-/* lightbox */
+/* a picture in full */
 .lb{position:fixed;inset:0;z-index:60;background:#0D0D0F;display:grid;place-items:center;padding:clamp(12px,4vw,48px);overflow:auto}
-.lb img{max-width:100%;max-height:calc(100vh - 110px);width:auto;border-radius:7px}
-.lb figcaption{color:#fff;margin-top:12px;font-weight:600;text-align:center}
-.lb button{position:fixed;top:12px;right:12px;width:46px;height:46px;border-radius:var(--r);border:0;background:#fff;color:#111;font-size:1.5rem;cursor:pointer}
+.lb img{max-width:100%;max-height:calc(100vh - 110px);width:auto;border-radius:6px}
+.lb figcaption{color:#fff;margin-top:14px;text-align:center}
+.lb button{position:fixed;top:12px;right:12px;width:48px;height:48px;color:#fff;font-size:1.8rem;line-height:1}
 
-.missing{padding-block:clamp(80px,16vh,180px)}
-.missing h1{font-size:clamp(2.6rem,8vw,7rem);margin:10px 0 14px}
+.missing{padding-block:clamp(80px,18vh,200px)}
+.missing h1{font-size:clamp(2.3rem,6.2vw,6.6rem);line-height:1.02;letter-spacing:-.045em}
+.missing p{margin:18px 0 30px}
 
-@media (max-width:860px){.blk-head{grid-template-columns:1fr}.blk-head .tabs{justify-self:start}.step{grid-template-columns:1fr}.step>span:empty{display:none}.viewport{height:70vh}}
+@media (max-width:860px){
+  .low,.blk-head{grid-template-columns:minmax(0,1fr)}
+  .step{grid-template-columns:minmax(0,1fr);gap:10px}.step>span:empty{display:none}.step img{max-width:420px;margin-top:10px}
+  .viewport{height:70vh}
+}
+@media (max-width:700px){body{font-size:16px}.bar .wrap{height:60px}.hero{min-height:calc(100svh - 60px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -172,27 +159,26 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <header class="bar">
   <div class="wrap">
     <a class="back" href="/#websites"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Anmol Chandiok</a>
-    <span class="sp"></span>
-    <a class="btn btn-ink" href="/#contact" style="padding:.7em 1.1em;font-size:.84rem">Let's talk</a>
-    <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch colour theme">
-      <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-    </button>
+    <a class="link" href="/#contact">Let's talk</a>
   </div>
 </header>
 
 <main id="app" aria-live="polite"></main>
 
-<footer><div class="wrap"><span>© 2026 Anmol Chandiok</span><a href="/">Back to portfolio</a></div></footer>
+<footer><div class="wrap"><span>© 2026 Anmol Chandiok</span><button class="link" id="theme-btn" type="button">Switch to dark</button></div></footer>
 
 <script>
 (function(){
   /* theme toggle, same key as the home page */
-  document.getElementById("theme-btn").addEventListener("click", function(){
-    var t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", t);
+  var root = document.documentElement, themeBtn = document.getElementById("theme-btn");
+  function theme(){ var dark = root.getAttribute("data-theme") === "dark"; themeBtn.textContent = dark ? "Switch to light" : "Switch to dark"; document.getElementById("theme-color").content = dark ? "#131315" : "#F5F5F6"; }
+  themeBtn.addEventListener("click", function(){
+    var t = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", t);
     try { localStorage.setItem("anmol-theme", t); } catch (e) {}
+    theme();
   });
+  theme();
 
   var app = document.getElementById("app");
   var params = new URLSearchParams(location.search);
@@ -234,7 +220,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .catch(notFound);
 
   function notFound(){
-    app.innerHTML = '<div class="wrap missing"><p class="eyebrow">Website case study</p><h1>Nothing here yet</h1><p class="soft">This case study does not exist or has been moved.</p><div class="acts" style="justify-content:center"><a class="btn btn-ink" href="/">Back to portfolio</a></div></div>';
+    app.innerHTML = '<div class="wrap missing"><h1>Nothing here yet</h1><p>This case study does not exist or has been moved.</p><a class="btn" href="/#websites">Back to the portfolio</a></div>';
   }
 
   function render(s){
@@ -246,39 +232,37 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 
     /* hero */
     var facts = [["Client", s.client], ["Year", s.year], ["Role", s.role], ["Timeline", s.timeline]].filter(function(f){ return has(f[1]); });
-    html += '<section class="hero wrap"><p class="eyebrow">Designed in Figma, built from scratch</p><h1>' + esc(s.name) + '</h1>' +
-      (has(s.tagline) ? '<p class="tag">' + esc(s.tagline) + '</p>' : "") +
-      (facts.length ? '<dl class="facts">' + facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join("") + '</dl>' : "") +
+    html += '<section class="hero wrap"><h1>' + esc(s.name) + '</h1><div class="low"><p class="tag">' + (has(s.tagline) ? esc(s.tagline) : "Designed in Figma, built from scratch.") + '</p>' +
       '<div class="acts">' +
-        (has(s.liveUrl) ? '<a class="btn btn-ink" href="' + esc(s.liveUrl) + '" target="_blank" rel="noopener"><span class="dot"></span>Visit ' + esc(host(s.liveUrl)) + ' ' + arrow + '</a>' : "") +
-        (s.figma || []).filter(function(f){ return has(f.url); }).slice(0, 1).map(function(f){ return '<a class="btn btn-ghost" href="' + esc(f.url) + '" target="_blank" rel="noopener">Open the Figma file ' + arrow + '</a>'; }).join("") +
-        '<a class="btn btn-ghost" href="#proof">See the proof</a>' +
-      '</div></section>';
+        (s.figma || []).filter(function(f){ return has(f.url); }).slice(0, 1).map(function(f){ return '<a class="link" href="' + esc(f.url) + '" target="_blank" rel="noopener">Open the Figma file ' + arrow + '</a>'; }).join("") +
+        (has(s.liveUrl) ? '<a class="btn" href="' + esc(s.liveUrl) + '" target="_blank" rel="noopener">Visit the website ' + arrow + '</a>' : "") +
+      '</div></div></section>';
+    if (has(s.cover)) html += '<section class="wrap cover"><img src="' + esc(file(s.cover)) + '" alt="' + esc(s.name) + ', home page" width="1600" height="1000"></section>';
 
     /* overview */
-    if (has(s.summary) || (s.stack || []).length) {
-      html += '<section class="blk wrap"><div class="blk-head"><div><p class="eyebrow">Overview</p></div></div>' +
+    if (has(s.summary) || facts.length || (s.stack || []).length) {
+      html += '<section class="blk wrap"><h2 class="vh">Overview</h2>' +
         (has(s.summary) ? '<p class="summary">' + esc(s.summary) + '</p>' : "") +
-        ((s.stack || []).length ? '<div class="chips">' + s.stack.map(function(t){ return '<span class="chip">' + esc(t) + '</span>'; }).join("") + '</div>' : "") +
+        (facts.length || (s.stack || []).length ? '<dl class="facts" style="margin-top:clamp(40px,8vh,90px)">' + facts.concat((s.stack || []).length ? [["Built with", s.stack.join(", ")]] : []).map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join("") + '</dl>' : "") +
         '</section>';
     }
 
     /* figma */
     var figs = (s.figma || []).filter(function(f){ return has(f.url) || draft; });
     if (figs.length) {
-      html += '<section class="blk wrap" id="figma"><div class="blk-head"><div><p class="eyebrow">Figma file</p><h2>The design, straight from Figma</h2></div>' +
+      html += '<section class="blk wrap" id="figma"><div class="blk-head"><h2>The design, straight from Figma.</h2>' +
+        (figs.length > 1 ? '<div class="tabs" id="fig-tabs">' + figs.map(function(f, i){ return '<button type="button" aria-pressed="' + !i + '" data-i="' + i + '" class="' + (i ? "" : "on") + '">' + esc(f.label) + '</button>'; }).join("") + '</div>' : "") +
         '<p>The real working file, embedded live. Pan, zoom and open any frame.</p></div>' +
-        (figs.length > 1 ? '<div class="tabs" role="tablist" id="fig-tabs" style="margin-bottom:14px">' + figs.map(function(f, i){ return '<button role="tab" type="button" data-i="' + i + '" class="' + (i ? "" : "on") + '">' + esc(f.label) + '</button>'; }).join("") + '</div>' : "") +
         '<div id="fig-pane"></div></section>';
     }
 
     /* live site */
     if (has(s.liveUrl) || draft) {
-      html += '<section class="blk wrap" id="live"><div class="blk-head"><div><p class="eyebrow">Live site</p><h2>What shipped</h2></div>' +
-        (has(s.liveUrl) ? '<div class="tabs" id="vp-tabs"><button type="button" class="on" data-vp="desktop">Desktop</button><button type="button" data-vp="mobile">Mobile</button></div>' : "") + '</div>' +
+      html += '<section class="blk wrap" id="live"><div class="blk-head"><h2>What shipped.</h2>' +
+        (has(s.liveUrl) ? '<div class="tabs" id="vp-tabs"><button type="button" class="on" aria-pressed="true" data-vp="desktop">Desktop</button><button type="button" aria-pressed="false" data-vp="mobile">Mobile</button></div>' : "") + '</div>' +
         (has(s.liveUrl)
-          ? '<div class="frame"><div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="addr">' + esc(s.liveUrl.replace(/^https?:\/\//, "")) + '</span><a href="' + esc(s.liveUrl) + '" target="_blank" rel="noopener">Open</a></div>' +
-            '<div class="viewport" id="vp"><iframe src="' + esc(s.liveUrl) + '" title="' + esc(s.name) + ' live website" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>' +
+          ? '<div class="chrome"><span class="addr">' + esc(host(s.liveUrl)) + '</span><a class="link" href="' + esc(s.liveUrl) + '" target="_blank" rel="noopener">Open ' + arrow + '</a></div>' +
+            '<div class="viewport" id="vp"><iframe src="' + esc(s.liveUrl) + '" title="' + esc(s.name) + ' live website" loading="lazy" referrerpolicy="no-referrer"></iframe></div>' +
             '<p class="figma-note">If the preview stays blank, the site blocks embedding. <a href="' + esc(s.liveUrl) + '" target="_blank" rel="noopener">Open it in a new tab</a>.</p>'
           : slot("Live website", 'Add the live website address in admin → Websites.'));
       html += '</section>';
@@ -287,20 +271,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     /* design vs build */
     var cmps = (s.compare || []).filter(function(c){ return (has(c.design) && has(c.live)) || draft; });
     if (cmps.length) {
-      html += '<section class="blk wrap"><div class="blk-head"><div><p class="eyebrow">Design vs build</p><h2>Figma frame, then the live page</h2></div><p>Drag the handle. Left is the Figma export, right is a screenshot of the live site.</p></div><div class="cmp-list">' +
+      html += '<section class="blk wrap"><div class="blk-head"><h2>Figma on the left, the live page on the right.</h2><p>Drag the line to compare the design with what was built.</p></div><div class="cmp-list">' +
         cmps.map(function(c){
           if (!(has(c.design) && has(c.live))) return slot(c.label || "Comparison", 'Export the Figma frame as PNG and screenshot the same page live. Upload both in admin → Websites → Design vs build.');
           return '<figure style="margin:0"><div class="cmp" style="--x:50%"><img src="' + esc(file(c.live)) + '" alt="' + esc(c.label) + ', live site" loading="lazy">' +
             '<div class="top"><img src="' + esc(file(c.design)) + '" alt="' + esc(c.label) + ', Figma design" loading="lazy"></div><span class="handle"></span>' +
-            '<span class="lbl l">Figma</span><span class="lbl r">Live</span><input type="range" min="0" max="100" value="50" aria-label="Compare design and live site"></div>' +
-            (has(c.label) ? '<figcaption class="cmp-cap">' + esc(c.label) + '</figcaption>' : "") + '</figure>';
+            '<input type="range" min="0" max="100" value="50" aria-label="Compare design and live site"></div>' +
+            (has(c.label) ? '<figcaption class="cmp-cap"><b style="font-weight:600">' + esc(c.label) + '</b></figcaption>' : "") + '</figure>';
         }).join("") + '</div></section>';
     }
 
     /* process */
     var steps = s.process || [];
     if (steps.length) {
-      html += '<section class="blk wrap"><div class="blk-head"><div><p class="eyebrow">Process</p><h2>From brief to launch</h2></div></div><ol class="steps">' +
+      html += '<section class="blk wrap"><div class="blk-head"><h2>From brief to launch.</h2></div><ol class="steps">' +
         steps.map(function(p){
           return '<li class="step"><span class="when">' + esc(p.date) + '</span><div><h3>' + esc(p.title) + '</h3>' + (has(p.text) ? '<p>' + esc(p.text) + '</p>' : "") + '</div>' +
             (has(p.image) ? '<img src="' + esc(file(p.image)) + '" alt="' + esc(p.title) + '" loading="lazy" data-zoom="' + esc(p.title) + '">' : '<span></span>') + '</li>';
@@ -310,7 +294,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     /* proof */
     var proof = (s.proof || []).filter(function(p){ return has(p.file) || has(p.url) || draft; });
     if (proof.length) {
-      html += '<section class="blk wrap" id="proof"><div class="blk-head"><div><p class="eyebrow">Proof of work</p><h2>Built from scratch, with receipts</h2></div>' +
+      html += '<section class="blk wrap" id="proof"><div class="blk-head"><h2>Built from scratch, with receipts.</h2>' +
         '<p>Version history, file ownership and commits that show who designed and built this, and when.</p></div><div class="proof">' +
         proof.map(function(p){
           var src = file(p.file), link = has(p.url) ? p.url : src;
@@ -325,7 +309,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     /* files */
     var files = (s.files || []).filter(function(f){ return has(f.file) || draft; });
     if (files.length) {
-      html += '<section class="blk wrap"><div class="blk-head"><div><p class="eyebrow">Source files</p><h2>Download the originals</h2></div></div><div class="files">' +
+      html += '<section class="blk wrap"><div class="blk-head"><h2>Download the originals.</h2></div><div class="files">' +
         files.map(function(f){
           if (!has(f.file)) return '<a aria-disabled="true" style="opacity:.55;pointer-events:none"><span>' + esc(f.label) + '</span><span class="ext">add file</span></a>';
           var ext = (f.file.split("?")[0].split(".").pop() || "").toUpperCase();
@@ -336,11 +320,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     /* testimonial */
     var t = s.testimonial || {};
     if (has(t.quote)) {
-      html += '<section class="blk wrap"><p class="eyebrow" style="margin-bottom:18px">Client</p><blockquote>' + esc(t.quote) + '</blockquote>' +
+      html += '<section class="blk wrap"><h2 class="vh">What the client said</h2><blockquote>' + esc(t.quote) + '</blockquote>' +
         '<p class="who"><b>' + esc(t.name) + '</b>' + (has(t.title) ? ", " + esc(t.title) : "") + '</p></section>';
     }
 
-    html += '<section class="cta wrap"><p class="eyebrow" style="margin-bottom:14px">Need a website?</p><h2>Designed and built by one person.</h2><div class="acts"><a class="btn btn-ink" href="/#contact">Start a project ' + arrow + '</a><a class="btn btn-ghost" href="/">See all work</a></div></section>';
+    html += '<section class="cta wrap"><h2>Need a website? One person designs it and builds it.</h2><div class="acts"><a class="btn" href="/#contact">Start a project</a><a class="link" href="/#work">See the films</a></div></section>';
 
     app.innerHTML = html;
     wire(s, figs);
@@ -352,15 +336,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     function showFig(i){
       var f = figs[i]; if (!f || !pane) return;
       pane.innerHTML = has(f.url)
-        ? '<div class="frame"><div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="addr">' + esc(f.label) + '</span><a href="' + esc(f.url) + '" target="_blank" rel="noopener">Open in Figma</a></div>' +
-          '<div class="viewport"><iframe src="' + esc(figmaEmbed(f.url)) + '" title="' + esc(f.label) + ' in Figma" allowfullscreen loading="lazy"></iframe></div></div>' + (has(f.note) ? '<p class="figma-note">' + esc(f.note) + '</p>' : "")
+        ? '<div class="chrome"><span class="addr">' + esc(f.label) + '</span><a class="link" href="' + esc(f.url) + '" target="_blank" rel="noopener">Open in Figma ' + arrow + '</a></div>' +
+          '<div class="viewport"><iframe src="' + esc(figmaEmbed(f.url)) + '" title="' + esc(f.label) + ' in Figma" allowfullscreen loading="lazy"></iframe></div>' + (has(f.note) ? '<p class="figma-note">' + esc(f.note) + '</p>' : "")
         : slot(f.label, (has(f.note) ? esc(f.note) + '<br><br>' : "") + 'In Figma: <code>Share → Copy link</code>, set link access to <i>Anyone with the link can view</i>, paste it in admin → Websites → Figma.');
     }
     showFig(0);
     var ft = document.getElementById("fig-tabs");
     if (ft) ft.addEventListener("click", function(e){
       var b = e.target.closest("button"); if (!b) return;
-      ft.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      ft.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
       showFig(+b.dataset.i);
     });
 
@@ -368,7 +352,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     var vt = document.getElementById("vp-tabs"), vp = document.getElementById("vp");
     if (vt && vp) vt.addEventListener("click", function(e){
       var b = e.target.closest("button"); if (!b) return;
-      vt.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      vt.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
       vp.classList.toggle("mobile", b.dataset.vp === "mobile");
     });
 
