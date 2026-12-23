@@ -22,13 +22,13 @@ export function journey({ play }) {
     s.label = s.label || COLORS[i % COLORS.length]; s.films = (s.shots || []).map(id => D.videos.find(v => v.id === id)).filter(Boolean); s.pics = (s.shots || []).filter(x => /\.(jpe?g|png|webp|avif|gif)$/i.test(x));
   });
   $('journey').dataset.colors = J.map(s => s.label).join(',');
-  const from = Math.floor(Math.min(...J.map(s => s.a)) / 12) * 12, to = Math.max(today, ...J.map(s => s.b)) + 1, span = to - from, pct = m => (m - from) / span * 100;
+  const from = Math.floor(Math.min(...J.map(s => s.a)) / 12) * 12, to = Math.max(today, ...J.map(s => s.b)), span = to - from, pct = m => (m - from) / span * 100;
 
   /* overlapping jobs go on separate tracks */
   const ends = []; J.forEach(s => { let r = ends.findIndex(e => e <= s.a); if (r < 0) r = ends.length; ends[r] = s.b; s.row = r; });
   const rows = ends.length, years = []; for (let y = from / 12; y * 12 < to; y++) if (pct(y * 12) < 93) years.push(y);
   root.innerHTML = `<div class="jr-map"><div class="jr-years">${years.map(y => `<span style="left:${pct(y * 12).toFixed(2)}%">${y}</span>`).join('')}</div>
-    <div class="jr-tracks">${J.map((s, i) => `<button type="button" class="jr-clip" data-i="${i}" style="--c:var(--${s.label});left:${pct(s.a).toFixed(2)}%;width:calc(${(pct(s.b) - pct(s.a)).toFixed(2)}% - 3px);top:calc(${s.row}*(var(--th) + 4px));height:var(--th)"><span>${esc(s.company)}</span></button>`).join('')}</div><div class="jr-head"></div></div><div class="jr-stop"></div>`;
+    <div class="jr-tracks">${J.map((s, i) => `<button type="button" class="jr-clip" data-i="${i}" aria-label="${esc(s.company)}, ${esc(s.when)}" style="--c:var(--${s.label});left:${pct(s.a).toFixed(2)}%;width:calc(${(pct(s.b) - pct(s.a)).toFixed(2)}% - 3px);top:calc(${s.row}*(var(--th) + 4px));height:var(--th)"><span>${esc(s.company)}</span></button>`).join('')}</div><div class="jr-head"></div></div><div class="jr-stop"></div>`;
   const map = root.querySelector('.jr-map'), tracks = root.querySelector('.jr-tracks'), head = root.querySelector('.jr-head'), stop = root.querySelector('.jr-stop'), clips = $$('.jr-clip', root);
   const size = () => { const th = innerWidth < 700 ? 38 : 46; map.style.setProperty('--th', th + 'px'); tracks.style.height = rows * (th + 4) + 6 + 'px'; clips.forEach(c => c.classList.toggle('bare', c.offsetWidth < 62)); }; size(); addEventListener('resize', size);
 
@@ -40,14 +40,14 @@ export function journey({ play }) {
       : s.pics.length ? s.pics.slice(0, 3).map(p => `<span class="frame"><span class="strip" style="--n:1;--ar:1"><img src="${esc(p)}" alt="" loading="lazy"></span></span>`).join('')
       : `<div class="jr-slate"><dl><div><dt>Kind</dt><dd>${esc(s.kind)}</dd></div><div><dt>Shot</dt><dd>${esc(s.when)}</dd></div><div><dt>Kit</dt><dd>${esc((s.tags || []).join(', '))}</dd></div></dl></div>`;
     const line = s.films.length || s.pics.length ? [s.kind, s.when, (s.tags || []).join(', ')] : [];
-    stop.innerHTML = `<div class="jr-text" style="--c:var(--${s.label})"><h3>${esc(s.company)}</h3><p class="role">${esc(s.role)}</p><p>${esc(s.desc)}</p>${s.side ? `<p><a href="${esc(s.side.href)}">${esc(s.side.label)}</a></p>` : ''}${line.length ? `<p class="tags">${esc(line.join('. '))}</p>` : ''}</div><div class="jr-pics">${pics}</div>`;
+    stop.innerHTML = `<div class="jr-text" style="--c:var(--${s.label})"><h3>${esc(s.company).replace(' · ', '<br>')}</h3><p class="role">${esc(s.role)}</p><p>${esc(s.desc)}</p>${s.side ? `<p><a href="${esc(s.side.href)}">${esc(s.side.label)}</a></p>` : ''}${line.length ? `<p class="tags">${esc(line.join('. '))}</p>` : ''}</div><div class="jr-pics">${pics}</div>`;
     stop.querySelectorAll('.jr-pics .frame').forEach(sharpen);
   }
   const x = new Tween(0, 2600); let auto = false;
   const paint = () => {
-    const W = map.clientWidth, px = x.v / 100 * W, m = Math.floor(from + x.v / 100 * span), half = 42;
+    const W = map.clientWidth, px = x.v / 100 * W, m = Math.floor(from + x.v / 100 * span + .02), when = m >= today - 1 ? 'Now' : `${MONTHS[((m % 12) + 12) % 12]} ${Math.floor(m / 12)}`, half = when.length * 4.1 + 10;
     head.style.transform = `translateX(${px.toFixed(1)}px)`; head.style.setProperty('--nudge', `${clamp(half - px, 0, half) - clamp(px + half - W, 0, half)}px`);
-    head.dataset.when = m >= today ? 'Now' : `${MONTHS[((m % 12) + 12) % 12]} ${Math.floor(m / 12)}`;
+    head.dataset.when = when;
   };
   /* the job at this moment: the clip under the pointer, else whichever started last and was still running */
   const at = (p, y) => {

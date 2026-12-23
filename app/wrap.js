@@ -1,7 +1,7 @@
 /* Packaging. The Ortho Track bucket stands in front of the word WRAP and can be turned.
    Type a brand name and the same bucket is relabelled live, lid included, and the whole section is re-lit to match.
    three.js is only downloaded once this section is close. */
-import { $, $$, clamp, lerp, calm, near, Tween, toast, on, touchy } from './util.js';
+import { $, $$, clamp, lerp, calm, near, Tween, ticker, toast, on, touchy } from './util.js';
 import { D, HEX } from './data.js';
 import { Word, drawWord } from './type.js';
 import { session } from './timeline.js';
@@ -86,33 +86,41 @@ export default async function wrap() {
   } catch (e) { $('lab').hidden = true; cv.hidden = true; return; }   // no WebGL: the still picture stays
 
   /* ---- camera, drag, idle spin ---- */
-  let isOwn = false, yaw = -.35, vy = 0, pitch = .2, drag = null, seen = false, moving = !calm(), t0 = 0; const whip = new Tween(0, 950), rise = new Tween(calm() ? 1 : 0, 1100);
+  let isOwn = false, yaw = -.35, vy = 0, pitch = .2, drag = null, seen = false, moving = !calm(), hushed = false, t0 = 0, quality = 2, pace = 16, frames = 0; const whip = new Tween(0, 950);
   function frame(w, h, cx = .5) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, w * (.5 - cx), 0, w, h); camera.updateProjectionMatrix(); }
-  const size = () => { frame(stage.clientWidth, stage.clientHeight, parseFloat(getComputedStyle(sec).getPropertyValue('--cx')) / 100 || .5); }; new ResizeObserver(size).observe(stage); size();
-  const aim = aspect => { const d = 36 / Math.min(1, aspect / .74), y = 6.6; camera.position.set(0, y + d * Math.sin(pitch), d * Math.cos(pitch)); camera.lookAt(0, y, 0); };
-  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+  const size = () => frame(stage.clientWidth, stage.clientHeight, parseFloat(getComputedStyle(sec).getPropertyValue('--cx')) / 100 || .5);
+  const aim = aspect => { const d = 36 / Math.min(1, aspect / .74), y = 6.15; camera.position.set(0, y + d * Math.sin(pitch), d * Math.cos(pitch)); camera.lookAt(0, y, 0); };
+
+  /* draws only while something is changing and the stage is really on screen, and steps itself down on slow machines */
+  const wake = ticker(now => {
+    const gone = now - t0, dt = Math.min(.05, gone / 1000), idle = moving && !hushed && quality > 0, whipping = whip.step(now); t0 = now;
+    if (!drag) { yaw += vy; vy *= .94; pitch = lerp(pitch, .2, .02); if (idle && Math.abs(vy) < .003) { if (isOwn) yaw = lerp(yaw, Math.sin(now / 1500) * .42, .03); else yaw += dt * .34; } }
+    bucket.rotation.y = yaw + whip.v; aim(camera.aspect); lean(yaw + whip.v); renderer.render(scene, camera);
+    if (gone < 600 && ++frames > 3) {
+      pace = lerp(pace, gone, .12);
+      if (frames > 22 && quality === 2 && pace > 30) { quality = 1; pace = 16; frames = 0; renderer.setPixelRatio(1); size(); }
+      else if (frames > 22 && quality === 1 && pace > 48) quality = 0;
+    }
+    return seen && (!!drag || Math.abs(vy) > .0005 || Math.abs(pitch - .2) > .004 || whipping || idle);
+  });
+  new ResizeObserver(() => { size(); wake(); }).observe(stage); size();
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); wake(); });
   cv.addEventListener('pointermove', e => { if (!drag) return; vy = (e.clientX - drag.x) * .0085; yaw += vy; pitch = clamp(pitch + (e.clientY - drag.y) * .003, .04, .85); drag = { x: e.clientX, y: e.clientY }; });
   ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { drag = null; }));
-  on('motion', v => { moving = v && !calm(); });
-  const paint = now => {
-    const dt = Math.min(.05, (now - t0) / 1000); t0 = now; whip.step(now); rise.step(now);
-    if (!drag) { yaw += vy; vy *= .94; if (moving && Math.abs(vy) < .003) { if (isOwn) yaw = lerp(yaw, Math.sin(now / 1500) * .42, .03); else yaw += dt * .34; } pitch = lerp(pitch, .2, .02); }
-    bucket.rotation.y = yaw + whip.v; bucket.position.y = (1 - rise.v) * -13; aim(camera.aspect); lean(yaw + whip.v); renderer.render(scene, camera);
-  };
-  near(stage, v => { seen = v; renderer.setAnimationLoop(v ? paint : null); if (v && !stage.classList.contains('live')) { t0 = performance.now(); requestAnimationFrame(() => stage.classList.add('live')); } if (v) rise.to(1); }, '60px 0px');
-  rise.set(1);
+  on('motion', v => { moving = v && !calm(); wake(); }); on('hush', v => { hushed = v; if (!v) wake(); });
+  near(stage, v => { seen = v; frames = 0; if (!v) return; wake(); if (!stage.classList.contains('live')) requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('live'))); }, '-14% 0px');
 
   /* ---- relabelling: hidden inside a fast spin, the way an editor hides a cut in a whip pan ---- */
   let swapT = 0;
-  const wear = mine => { label.material.map = mine ? own.label : ortho.label; lidTop.material.map = mine ? own.lid : ortho.lid; label.material.needsUpdate = lidTop.material.needsUpdate = true; };
+  const wear = mine => { label.material.map = mine ? own.label : ortho.label; lidTop.material.map = mine ? own.lid : ortho.lid; wake(); };
   const print = () => { drawLabel(own.a, state.brand, state.color, state.style); drawLid(own.b, state.brand, state.color, state.style); own.label.needsUpdate = own.lid.needsUpdate = true; };
   const wa = () => { const t = state.brand ? `Hi Anmol, I put "${state.brand}" on a bucket on your website. Can you design the real packaging?` : 'Hi Anmol, I need packaging designed.'; const n = D.phone.replace(/\D/g, ''); $('lab-ask').href = n ? `https://wa.me/${n}?text=${encodeURIComponent(t)}` : `mailto:${D.email}?subject=Packaging&body=${encodeURIComponent(t)}`; $('lab-ask').target = '_blank'; $('lab-ask').rel = 'noopener'; }; wa();
   function update() {
-    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-reset').hidden = !mine; if (mine) print();
+    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-reset').hidden = !mine; if (mine) print(); wake();
     sec.style.setProperty('--c', `var(--${mine ? ROOM[state.color] : 'rose'})`);
     if (mine === isOwn) return; isOwn = mine; clearTimeout(swapT); vy = 0; const now = (yaw + whip.v) % (Math.PI * 2);
     if (calm()) { wear(mine); yaw = 0; whip.set(0); return; }
-    yaw = 0; whip.set(now - Math.PI * 4); whip.to(0, 1100); swapT = setTimeout(() => wear(mine), 170); tick();   // two fast turns that end facing front
+    yaw = 0; whip.set(now - Math.PI * 4); whip.to(0, 1100); swapT = setTimeout(() => wear(mine), 170); wake(); tick();   // two fast turns that end facing front
   }
   const input = $('lab-brand'); input.addEventListener('input', () => { state.brand = input.value.replace(/\s+/g, ' ').trimStart().slice(0, 14).trimEnd(); update(); });
   $('lab').addEventListener('submit', e => { e.preventDefault(); input.blur(); });
@@ -122,9 +130,10 @@ export default async function wrap() {
 
   /* ---- a picture to keep ---- */
   function snapshot(w, h, turn = 0) {
-    const old = [renderer.getPixelRatio(), bucket.rotation.y, pitch]; renderer.setPixelRatio(1); frame(w, h); bucket.rotation.y = turn; bucket.position.y = 0; pitch = .2; aim(w / h); renderer.render(scene, camera);
-    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(cv, 0, 0); renderer.setPixelRatio(old[0]); bucket.rotation.y = old[1]; pitch = old[2]; size(); return c;
+    const old = [renderer.getPixelRatio(), bucket.rotation.y, pitch]; renderer.setPixelRatio(1); frame(w, h); bucket.rotation.y = turn; pitch = .2; aim(w / h); renderer.render(scene, camera);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(cv, 0, 0); renderer.setPixelRatio(old[0]); bucket.rotation.y = old[1]; pitch = old[2]; size(); wake(); return c;
   }
+  session.view = () => { renderer.render(scene, camera); const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; };   // what the razor cuts
   session.bucket = () => state.brand && ready ? snapshot(900, 900, 0) : null;
   $('lab-save').addEventListener('click', async () => {
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), name = state.brand || 'Ortho Track';
@@ -138,8 +147,9 @@ export default async function wrap() {
 
 /* saves a canvas; phones get the share sheet, which is where "save to photos" lives */
 export async function saveImage(canvas, file, text) {
-  const blob = await new Promise(r => canvas.toBlob(r, 'image/png')); if (!blob) return toast('Could not make the picture');
-  const f = new File([blob], file, { type: 'image/png' });
+  // made in one go, not awaited: iPhones only open the share sheet straight from a tap
+  const raw = atob(canvas.toDataURL('image/png').split(',')[1]), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const blob = new Blob([bytes], { type: 'image/png' }), f = new File([blob], file, { type: 'image/png' });
   if (touchy && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], ...(text ? { text } : {}) }); } catch (e) {} return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Saved to your downloads');
 }

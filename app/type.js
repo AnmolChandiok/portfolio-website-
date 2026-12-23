@@ -10,6 +10,12 @@ export const has = ch => ch in G;
 /* how wide a letter wants to be next to its neighbours */
 export const natural = ch => (G[ch] || G.X).w[2] / 1000;
 
+/* the narrowest a letter can go, as a share of its height, before it stops looking like itself */
+export const slimmest = ch => { const w = (G[ch] || G.X).w; return (w[0] - (w[1] - w[0]) * .28) / 1000; };
+
+/* and the widest it can be stretched */
+export const widest = ch => { const w = (G[ch] || G.X).w, n = w.length; return (w[n - 1] + (w[n - 1] - w[n - 2]) * .5) / 1000; };
+
 /* Outline of one letter drawn to fill w x h pixels (h = cap height).
    Returns the path, where its ink starts and ends, and for an O the box of its counter. */
 export function letter(ch, w, h) {
@@ -62,13 +68,23 @@ export class Word {
     this.measure(); this.draw();
     new ResizeObserver(() => { this.measure(); this.draw(); }).observe(el);
   }
+  /* no letter is asked to be wider than it can go; what is left over goes to the others */
+  fit(box, W, H, gap) {
+    const max = this.keys.map(k => widest(k) * H), stuck = box.map(() => false);
+    for (let n = 0; n < 4; n++) {
+      let spare = 0; box.forEach((b, i) => { if (b.w > max[i]) { spare += b.w - max[i]; b.w = max[i]; stuck[i] = true; } });
+      const free = box.filter((_, i) => !stuck[i]), sum = free.reduce((a, b) => a + b.w, 0); if (spare < 1 || !free.length) break;
+      free.forEach(b => { b.w += spare * b.w / sum; });
+    }
+    let x = 0; box.forEach(b => { b.x = x; x += b.w + gap; }); return box;
+  }
   /* ease the letters towards new shares of the width */
   lean(goal) { this.goal = goal; this.wake(); }
   measure() { this.W = this.el.clientWidth; this.H = this.el.clientHeight; this.gap = Math.max(2, this.W * .006); }
   draw() {
     const { W, H, gap } = this; if (!W || !H) return;
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`); this.svg.setAttribute('width', W); this.svg.setAttribute('height', H);
-    this.box = share(this.word, W, gap, this.weight);
+    this.box = this.fit(share(this.word, W, gap, this.weight), W, H, gap);
     this.box.forEach((b, i) => {
       const g = letter(this.keys[i], b.w, H), [dx, dy] = this.shift[i];
       this.paths[i].setAttribute('d', g.d); this.paths[i].setAttribute('transform', `translate(${(b.x + dx).toFixed(1)},${dy.toFixed(1)})`);

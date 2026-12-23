@@ -28,6 +28,7 @@ export function scrubbable(el, v, area = el) {
 
 export function work({ play }) {
   const grid = $('grid'), tabs = $('tabs');
+  if (!D.videos.length) { $('work').hidden = true; return null; }
   $('work').dataset.colors = D.videos.map(v => v.label).join(',');
   const word = new Word($('work-word'), 'Work', { screens: true });
 
@@ -37,7 +38,7 @@ export function work({ play }) {
 
   tiles = D.videos.map(v => {
     const t = document.createElement('button'); t.type = 'button'; t.className = 'clip'; t.style.setProperty('--c', `var(--${v.label})`);
-    t.setAttribute('aria-label', `Play ${v.title}`); t.innerHTML = clipHTML(v, `${v.duration ? `<span class="clip-len">${esc(v.duration)}</span>` : ''}<span class="go">Play</span>`);
+    t.innerHTML = clipHTML(v, `${v.duration ? `<span class="clip-len">${esc(v.duration)}</span>` : ''}<span class="go">Play</span>`);
     const frame = t.querySelector('.clip-frame'); t._set = scrubbable(t, v, frame); t._v = v; t._ar = v.ar;
     t.addEventListener('pointerenter', () => mirror(v)); t.addEventListener('focus', () => mirror(v));
     t.addEventListener('pointermove', () => { if (screen) screen.style.setProperty('--f', frame.style.getPropertyValue('--f') || 0); });
@@ -62,7 +63,7 @@ export function work({ play }) {
     let y = 0;
     rows.forEach(([r, s]) => {
       const h = Math.min((W - gap * (r.length - 1)) / s, target * (W < 600 ? 1.3 : 1.75)); let x = 0;
-      r.forEach(t => { const w = h * t._ar; t.style.width = w.toFixed(1) + 'px'; t.style.height = (h + bar).toFixed(1) + 'px'; t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; t.classList.toggle('narrow', w < 150); if (w * devicePixelRatio > 420) t._sharp = true; x += w + gap; });
+      r.forEach(t => { const w = h * t._ar; t.style.width = w.toFixed(1) + 'px'; t.style.height = (h + bar).toFixed(1) + 'px'; t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; t.classList.toggle('narrow', w < 250); if (w * devicePixelRatio > 420) t._sharp = true; x += w + gap; });
       y += h + bar + gap;
     });
     grid.style.height = Math.max(0, y - gap).toFixed(0) + 'px';

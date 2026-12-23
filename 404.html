@@ -3,63 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Page not found — Anmol Chandiok</title>
+<title>Page not found, Anmol Chandiok</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#fafafa" id="theme-color">
+<meta name="theme-color" content="#F1F1F2" id="theme-color">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("anmol-theme")}catch(e){}
-if(t==="dark"){document.documentElement.setAttribute("data-theme","dark");document.getElementById("theme-color").setAttribute("content","#0b0b0c")}})();
+if(t==="dark"){document.documentElement.setAttribute("data-theme","dark");document.getElementById("theme-color").content="#141416"}})();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=DM+Mono:wght@400;500&display=swap">
 <style>
-:root{--bg:#fafafa;--surface:#fff;--ink:#111112;--muted:#6b6b72;--line:#ebebed;--tone:#f0f0f1;--accent:#ff5a1f;
-  --f-sans:"DM Sans","Helvetica Neue",Arial,system-ui,sans-serif;--f-mono:"DM Mono",ui-monospace,"SF Mono",Menlo,monospace}
-:root[data-theme="dark"]{--bg:#0b0b0c;--surface:#131315;--ink:#f2f2f3;--muted:#8d8d94;--line:#202023;--tone:#19191c;--accent:#ff6a33;color-scheme:dark}
+@font-face{font-family:"Science Gothic";src:url(/app/fonts/science-gothic.woff2) format("woff2");font-weight:400 900;font-stretch:50% 150%;font-display:swap}
+@font-face{font-family:"Libre Franklin";src:url(/app/fonts/libre-franklin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--ground:#F1F1F2;--text:#121214;--ink:#121214;--head:#FF4A1C;--pad:clamp(14px,1.7vw,28px);--display:"Science Gothic","Arial Black",Arial,sans-serif}
+:root[data-theme="dark"]{--ground:#141416;--text:#F4F4F6;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:var(--f-sans);-webkit-font-smoothing:antialiased;padding:24px 16px}
-main{width:min(100%,560px);text-align:center}
-.frame{position:relative;margin:0 auto 34px;width:min(100%,360px);aspect-ratio:16/9;border-radius:10px;background:var(--tone);box-shadow:0 0 0 1px var(--line),0 24px 48px -28px rgba(0,0,0,.28);overflow:hidden;display:grid;place-items:center}
-.frame::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 22px,color-mix(in srgb,var(--ink) 4%,transparent) 22px 23px)}
-.tc{position:absolute;left:12px;top:12px;font:500 .66rem/1 var(--f-mono);letter-spacing:.06em;padding:.45em .6em;border-radius:4px;background:var(--accent);color:#fff}
-.rec{position:absolute;right:12px;top:12px;font:400 .64rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px}
-.rec i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.4s steps(2,start) infinite}
-.code{position:relative;font-size:clamp(3.6rem,14vw,5.4rem);letter-spacing:-.06em;line-height:1;font-weight:400}
-.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--line)}
-.bar span{display:block;height:100%;width:0;background:var(--accent);animation:scrub 2.4s cubic-bezier(.6,0,.3,1) infinite}
-.eyebrow{font:400 .7rem/1.4 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
-h1{font-weight:400;font-size:clamp(1.8rem,5vw,2.6rem);letter-spacing:-.04em;line-height:1.08;margin:0 0 12px}
-p{color:var(--muted);margin:0 auto 28px;max-width:40ch;line-height:1.55}
-.act{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:.8em 1.25em;border-radius:999px;font:500 .9rem/1 var(--f-sans);text-decoration:none;transition:transform .2s}
-.btn:hover{transform:translateY(-1px)}
-.btn-ink{background:var(--ink);color:var(--bg)}
-.btn-ghost{box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);background:var(--surface)}
-:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:999px}
-@keyframes scrub{0%{width:0}70%,100%{width:100%}}
-@keyframes blink{to{visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.bar span{animation:none;width:62%}.rec i{animation:none}}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:clamp(18px,3vh,34px);padding:var(--pad);background:var(--ground);color:var(--text);font:400 17px/1.5 "Libre Franklin","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.lost{position:relative;flex:1;min-height:230px;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.lost span{position:absolute;left:0;top:0;overflow:hidden;border-radius:7px;background:var(--c)}
+.lost svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:var(--ink)}
+.under{display:flex;justify-content:space-between;align-items:end;gap:18px 40px;flex-wrap:wrap}
+h1{margin:0 0 8px;font:800 clamp(1.9rem,4.4vw,4rem)/1 var(--display);font-stretch:80%;letter-spacing:-.012em}
+p{margin:0;max-width:42em}
+.act{display:flex;gap:9px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:.7em 1.2em;border-radius:7px;font:700 .95rem/1 var(--display);font-stretch:92%;text-decoration:none;background:var(--text);color:var(--ground)}
+.btn.quiet{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+:focus-visible{outline:3px solid var(--head);outline-offset:2px}
 </style>
 </head>
 <body>
-<main>
-  <div class="frame" aria-hidden="true">
-    <span class="tc">TC 00:04:04</span>
-    <span class="rec"><i></i>Missing frame</span>
-    <span class="code">404</span>
-    <span class="bar"><span></span></span>
-  </div>
-  <p class="eyebrow">Page not found</p>
-  <h1>This frame didn't make the cut.</h1>
-  <p>The page you're after was moved, renamed or never existed. The work is all on the home page.</p>
-  <div class="act">
-    <a class="btn btn-ink" href="/">Back to the home page</a>
-    <a class="btn btn-ghost" href="/#work">See the work</a>
-  </div>
-</main>
+<div class="lost" id="lost" aria-hidden="true"></div>
+<div class="under">
+  <div><h1>This frame didn't make the cut.</h1><p>The page was moved, renamed or never existed. Everything worth seeing is on the home page.</p></div>
+  <div class="act"><a class="btn" href="/">Back to the start</a><a class="btn quiet" href="/#work">See the work</a></div>
+</div>
+<script type="module">
+/* 404 in the same stretchy letters as the home page; the one you point at takes the room */
+import { letter } from '/app/type.js';
+const root = document.getElementById('lost'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, NS = 'http://www.w3.org/2000/svg';
+const cells = [['4', '#9B87F5'], ['0', '#FF86B8'], ['4', '#27D3A2']].map(([ch, c]) => {
+  const s = document.createElement('span'), v = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.style.setProperty('--c', c); v.appendChild(p); s.appendChild(v); root.appendChild(s); return { ch, s, p, w: 1, to: 1 };
+});
+let id = 0;
+function draw() {
+  id = 0; const W = root.clientWidth, H = root.clientHeight, g = 5; let live = false;
+  cells.forEach(c => { const d = c.to - c.w; if (Math.abs(d) > .003) { c.w += calm ? d : d * .13; live = true; } });
+  const sum = cells.reduce((a, c) => a + c.w, 0); let x = 0;
+  cells.forEach(c => { const w = (W - 2 * g) * c.w / sum, m = Math.min(w * .07, 18), t = Math.min(H * .06, 18); c.s.style.cssText += `;transform:translateX(${x}px);width:${w}px;height:${H}px`; c.p.setAttribute('d', letter(c.ch, w - 2 * m, H - 2 * t).d); c.p.setAttribute('transform', `translate(${m},${t})`); x += w + g; });
+  if (live) wake();
+}
+const wake = () => { if (!id) id = requestAnimationFrame(draw); };
+const lean = i => { cells.forEach((c, k) => { c.to = i < 0 ? 1 : k === i ? 2.6 : .7; }); wake(); };
+root.addEventListener('pointermove', e => lean(Math.min(2, Math.floor((e.clientX - root.getBoundingClientRect().left) / root.clientWidth * 3)))); root.addEventListener('pointerleave', () => lean(-1));
+new ResizeObserver(wake).observe(root); draw();
+</script>
 </body>
 </html>

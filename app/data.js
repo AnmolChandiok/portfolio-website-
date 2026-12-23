@@ -32,7 +32,7 @@ function parts(raw) {
   const behalf = t.match(/^(?:covered\s+)?(.+?)\s+on behalf of\s+(.+)$/i); if (behalf) { t = behalf[1]; client = behalf[2]; }
   const made = t.match(/^(.{6,}?)\s+for\s+(@?\S.*)$/i); if (made && !client) { t = made[1]; client = made[2]; }
   const q = t.indexOf('?'); if (q > 12 && q < t.length - 1) t = t.slice(0, q + 1);
-  return { short: t || title, client, did };
+  return { short: t || title, client: client.replace(/^Squares Foot/, 'Square Foot'), did };
 }
 
 const getJSON = async (path, fallback) => {
