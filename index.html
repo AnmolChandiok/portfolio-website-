@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="Anmol Chandiok — Video, motion &amp; packaging design">
 <meta name="twitter:description" content="Every letter of my name is a real project. Scrub it, cut it, put your brand on a bucket.">
 <meta name="twitter:image" content="https://anmol.dpdns.org/og-image.jpg">
-<meta name="theme-color" content="#F1F1F2" id="theme-color">
+<meta name="theme-color" content="#F5F5F6" id="theme-color">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -43,7 +43,7 @@
 (function (d) {
   d.classList.add('js'); var t = null;
   try { t = localStorage.getItem('anmol-theme'); } catch (e) {}
-  if (t === 'dark') { d.setAttribute('data-theme', 'dark'); document.getElementById('theme-color').content = '#141416'; }
+  if (t === 'dark') { d.setAttribute('data-theme', 'dark'); document.getElementById('theme-color').content = '#131315'; }
 })(document.documentElement);
 </script>
 <link rel="preload" href="/app/fonts/science-gothic.woff2" as="font" type="font/woff2" crossorigin>
@@ -129,11 +129,10 @@
             <div class="swatches" id="lab-colors" role="group" aria-label="Label colour"></div>
             <div class="styles" id="lab-styles" role="group" aria-label="Label style"></div>
           </div>
-          <div class="field"><label for="lab-brand">Put your brand on it</label><input id="lab-brand" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type a name"></div>
+          <div class="field"><label for="lab-brand">Put your brand on it</label><input id="lab-brand" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type a name"><button class="link" id="lab-reset" type="button" hidden>Clear</button></div>
           <div class="lab-act" id="lab-act" hidden>
             <button class="btn" id="lab-save" type="button">Save the picture</button>
             <a class="link" id="lab-ask" href="#contact">Get the real one</a>
-            <button class="link" id="lab-reset" type="button">Undo</button>
           </div>
         </form>
       </div>
@@ -156,8 +155,8 @@
   <section class="shot move" id="motion" data-clip="Motion" data-color="violet" data-scene="violet" data-flush>
     <div class="graph" id="graph"></div>
     <div class="low">
-      <div class="say"><h2>Motion is all in the spacing.</h2><p>Pull the two handles. When it feels right, run this whole website on your curve.</p></div>
-      <div class="do"><button class="link" id="curve-back" type="button" hidden>Back to mine</button><button class="btn" id="curve-use" type="button">Run the site on it</button></div>
+      <div class="say"><h2>Motion is all in the spacing.</h2><p id="curve-text" role="status">Pull the two handles. When it feels right, run this whole website on your curve.</p></div>
+      <div class="do"><button class="link" id="curve-back" type="button" hidden>Put it back</button><button class="btn" id="curve-use" type="button">Run the site on it</button></div>
     </div>
   </section>
 

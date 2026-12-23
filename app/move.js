@@ -1,7 +1,7 @@
 /* Motion. The whole screen is one graph editor: a single curve and its two handles.
    The orange dot runs along the curve in time, and the ball on the right moves by exactly that much.
    One button puts the whole website on the visitor's curve. */
-import { $, $$, clamp, calm, near, bezier, setCurve, HOUSE_CURVE, toast, on } from './util.js';
+import { $, $$, clamp, calm, near, bezier, setCurve, HOUSE_CURVE, on } from './util.js';
 import { session } from './timeline.js';
 import { tick, ding } from './sound.js';
 
@@ -43,9 +43,10 @@ export default function move() {
   });
 
   /* the whole site on their curve */
-  function apply(say = true) { setCurve(c.slice()); used = true; session.curve = c.slice(); $('curve-use').textContent = 'The site is on your curve'; $('curve-back').hidden = false; if (say) { ding(); toast('Every hover, jump and reveal now moves on your curve'); } }
+  const text = $('curve-text'), ask = text.textContent;
+  function apply(say = true) { setCurve(c.slice()); used = true; session.curve = c.slice(); text.textContent = 'Every hover, jump and reveal on this website now moves on your curve.'; $('curve-use').hidden = true; $('curve-back').hidden = false; if (say) { ding(); $('curve-back').focus({ preventScroll: true }); } }
   $('curve-use').addEventListener('click', () => apply());
-  $('curve-back').addEventListener('click', () => { used = false; session.curve = false; setCurve(HOUSE_CURVE); $('curve-use').textContent = 'Run the site on it'; $('curve-back').hidden = true; });
+  $('curve-back').addEventListener('click', () => { used = false; session.curve = false; setCurve(HOUSE_CURVE); text.textContent = ask; $('curve-back').hidden = true; $('curve-use').hidden = false; $('curve-use').focus({ preventScroll: true }); });
 
   let t0 = 0, seen = false, moving = !calm();
   const run = now => { raf = 0; if (!seen || !moving) return; const cyc = (now - t0) % ((GO + HOLD) * 2), back = cyc > GO + HOLD, t = clamp((back ? cyc - GO - HOLD : cyc) / GO); show(t, f(t), t < 1, back); raf = requestAnimationFrame(run); };

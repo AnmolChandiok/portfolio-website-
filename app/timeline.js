@@ -7,7 +7,8 @@ import { tick } from './sound.js';
 
 const LENGTH = 90;   // played by itself, the page runs for a minute and a half
 let clips = [], W = 0, docH = 1, raf = 0, glideId = 0, playing = false;
-const root = document.documentElement, nav = $('tl'), seq = $('tl-seq'), head = $('tl-head'), flag = $('tl-flag'), small = matchMedia('(max-width:700px)');
+const TOOLS = 232;   // what the buttons at both ends take when the bar is open on a wide screen
+const root = document.documentElement, nav = $('tl'), seq = $('tl-seq'), head = $('tl-head'), flag = $('tl-flag'), small = matchMedia('(max-width:1060px)');   // same width as in app.css
 
 /* time spent and distance covered per section, for the poster at the end */
 export const session = { start: Date.now(), cuts: 0, beat: null, curve: false, brand: '', bucket: null, plays: 0 };
@@ -21,14 +22,14 @@ const toScroll = p => p * (docH - vh()) / docH;
 
 export function build() {
   const old = new Map(clips.map(c => [c.el, c])), secs = $$('[data-clip]').filter(s => s.offsetHeight);
-  docH = root.scrollHeight; W = seq.clientWidth;
+  docH = root.scrollHeight; W = nav.clientWidth - 2 * parseFloat(getComputedStyle(nav).paddingLeft) - (small.matches ? 0 : TOOLS);
   const box = secs.map(s => { const r = s.getBoundingClientRect(); return { el: s, y0: r.top + scrollY, y1: r.bottom + scrollY }; });
   box.forEach((b, i) => { b.y0 = i ? box[i - 1].y1 : 0; if (i === box.length - 1) b.y1 = docH; });
-  const gap = small.matches ? 4 : 6, room = W - gap * (box.length - 1), made = box.map(b => old.get(b.el)?.a || clip(b.el)), label = made.map(a => a.firstChild.offsetWidth + 18);
+  const gap = small.matches ? 4 : 6, room = W - gap * (box.length - 1), made = box.map(b => old.get(b.el)?.a || clip(b.el)), label = made.map(a => a.firstChild.offsetWidth + 8);
   const roomy = label.reduce((a, v) => a + v, 0) < room * .96, wide = widths(box.map(b => Math.pow(b.y1 - b.y0, .6)), room, label.map(v => roomy ? v : 16)); let x = 0;   // every name in full where there is space for all of them
   clips = box.map((b, i) => {
-    const o = old.get(b.el) || { ms: 0, seen: 0 }, w = wide[i], c = { ...b, name: b.el.dataset.clip, colors: (b.el.dataset.colors || b.el.dataset.color || 'sand').split(','), x, w, ms: o.ms, seen: o.seen, a: made[i] }; x += w + gap;
-    c.a.style.cssText = `left:${c.x.toFixed(1)}px;width:${c.w.toFixed(1)}px;--seen:${c.seen.toFixed(3)}`; c.a.classList.toggle('bare', label[i] - 10 > w); return c;   // a whole name or nothing
+    const o = old.get(b.el) || { ms: 0, seen: 0 }, w = wide[i], c = { ...b, name: b.el.dataset.clip, colors: (b.el.dataset.colors || b.el.dataset.color || 'sand').split(','), x: x / W, w: w / W, ms: o.ms, seen: o.seen, a: made[i] }; x += w + gap;
+    c.a.style.cssText = `left:${(c.x * 100).toFixed(3)}%;width:${(c.w * 100).toFixed(3)}%;--seen:${c.seen.toFixed(3)}`; c.a.classList.toggle('bare', label[i] - 4 > w); return c;   // a whole name or nothing
   });
   const have = new Set(secs); old.forEach((c, el) => { if (!have.has(el)) c.a.remove(); });
   update();
@@ -50,8 +51,8 @@ function widths(size, room, min) {
 let current = null;
 function update() {
   raf = 0; if (!clips.length) return;
-  const p = point(), c = clips.find(c => p < c.y1) || clips.at(-1), hx = c.x + c.w * clamp((p - c.y0) / (c.y1 - c.y0)), half = c.name.length * 4.6 + 14;
-  head.style.transform = `translateX(${hx.toFixed(1)}px)`;
+  const p = point(), c = clips.find(c => p < c.y1) || clips.at(-1), at = c.x + c.w * clamp((p - c.y0) / (c.y1 - c.y0)), hx = at * W, half = c.name.length * 4.6 + 14;
+  head.style.left = `${(at * 100).toFixed(3)}%`;
   flag.textContent = c.name; flag.style.setProperty('--nudge', `${(clamp(half - hx, 0, half) - clamp(hx + half - W, 0, half)).toFixed(0)}px`);
   const bottom = scrollY + vh();
   clips.forEach(k => { const s = clamp((bottom - k.y0 - vh() * .25) / Math.max(1, k.y1 - k.y0 - vh() * .25)); if (s > k.seen + .004) { k.seen = s > .97 ? 1 : s; k.a.style.setProperty('--seen', k.seen.toFixed(3)); } });
@@ -104,9 +105,9 @@ function startPlay() {
 }
 
 /* open or closed. On a phone it opens into a short menu, so a finger never has to hit an unnamed line. */
-let openT = 0;
+let openT = 0, shown = false;
 const isOpen = () => nav.classList.contains('up'), menu = () => small.matches && isOpen();
-const open = (v, wait = 0) => { clearTimeout(openT); if (v === isOpen()) return; wait ? openT = setTimeout(() => nav.classList.toggle('up', v), wait) : nav.classList.toggle('up', v); };
+const open = (v, wait = 0) => { clearTimeout(openT); if (v) shown = true; if (v === isOpen()) return; wait ? openT = setTimeout(() => nav.classList.toggle('up', v), wait) : nav.classList.toggle('up', v); };
 
 export function timeline() {
   addEventListener('scroll', queue, { passive: true });
@@ -124,7 +125,7 @@ export function timeline() {
 
   /* drag anywhere on the bar to scrub, or press a clip to jump to its first frame */
   let down = null;
-  const at = e => { const x = clamp(e.clientX - seq.getBoundingClientRect().left, 0, W); return [x, clips.find(c => x <= c.x + c.w + 3) || clips.at(-1)]; };
+  const at = e => { const b = seq.getBoundingClientRect(), x = clamp((e.clientX - b.left) / b.width); return [x, clips.find(c => x <= c.x + c.w + .003) || clips.at(-1)]; };
   const to = e => { const [x, c] = at(e); scrollTo(0, toScroll(c.y0 + clamp((x - c.x) / c.w) * (c.y1 - c.y0))); };
   seq.addEventListener('pointerdown', e => { if (e.button || menu()) return; release(); down = { x: e.clientX, drag: !!e.target.closest('.tl-head'), open: isOpen() }; seq.setPointerCapture(e.pointerId); });
   seq.addEventListener('pointermove', e => { if (!down) return; if (Math.abs(e.clientX - down.x) > 5) down.drag = down.moved = true; if (down.moved) { seq.classList.add('scrub'); to(e); tick(); } });
@@ -145,5 +146,8 @@ export function timeline() {
   /* time spent in each section, only while the page is actually being looked at */
   let t = performance.now();
   setInterval(() => { const now = performance.now(), d = now - t; t = now; if (!document.hidden && current && d < 2000) current.ms += d; }, 500);
+  /* it shows its names once by itself, as the first section goes by, so visitors know what the line is */
+  on('section', id => { if (shown || id === 'intro' || small.matches) return; open(true); open(false, 2400); });
+
   build(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);   // labels are measured, so measure again in the real typeface
 }
