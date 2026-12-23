@@ -28,7 +28,7 @@
 
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-padding:calc(var(--bar) + var(--roof)) 0 calc(var(--tl) + var(--foot) + 44px)}   /* nothing you tab to hides under the header or the timeline */
 html.locked{overflow:hidden}
 body{margin:0;background:var(--ground);color:var(--text);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip;transition:background-color .6s cubic-bezier(.4,0,.2,1)}
 main{overflow-x:clip}   /* nothing may make a phone's page wider than its screen */
@@ -72,6 +72,11 @@ button.link{min-height:44px}
 /* the orange line, wherever it turns up */
 .name-head,.film-head,.jr-head{position:absolute;z-index:5;left:-1px;top:0;width:2px;background:var(--head);pointer-events:none}
 .name-head::before,.film-head::before,.jr-head::before{content:"";position:absolute;left:50%;top:-2px;width:11px;height:10px;margin-left:-5.5px;background:var(--head);clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0 50%)}
+
+/* without JavaScript only the parts that work are shown */
+html:not(.js) :is(#work .low,#cut,#lab,#motion,#journey,.still,.tl,.foot button){display:none}
+html:not(.js) .end h2{position:static!important;width:auto;height:auto;margin:0;clip:auto;font:800 clamp(2.4rem,9vw,9rem)/.95 var(--display);font-stretch:60%;text-transform:uppercase}
+html:not(.js) .reel-head,noscript>p{padding:0 var(--pad)}
 
 /* ---------------------------- the two kinds of section */
 .shot{position:relative;min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:clamp(18px,4vh,44px);padding:calc(clamp(40px,8vh,84px) + var(--roof)) var(--pad) calc(var(--tl) + var(--foot) + clamp(20px,4.6vh,48px))}
@@ -129,7 +134,7 @@ button.link{min-height:44px}
 .tl{position:fixed;inset:auto 0 0;z-index:70;height:calc(var(--tl) + var(--foot));padding:0 var(--pad) var(--foot)}
 .tl::after{content:"";position:absolute;z-index:-1;inset:-28px 0 0;color:var(--ground);background:currentColor;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%);transition:top .45s var(--ease),color .6s cubic-bezier(.4,0,.2,1)}   /* whatever scrolls past fades out before it reaches the line. Painted with currentColor, because a browser may run a background fade on its own clock and get ahead of the page */
 .tl::before{content:"";position:absolute;inset:-34px 0 0;display:none}   /* a little more to aim at while it is open */
-.tl-tools{position:absolute;bottom:calc(var(--foot) + 4px);display:flex;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.tl-tools{position:absolute;bottom:calc(var(--foot) + 4px);display:flex;opacity:0;pointer-events:none;transition:opacity .25s}   /* still reachable with the Tab key, which opens the bar */
 .tl-tools:first-child{left:calc(var(--pad) - 13px)}.tl-tools:last-child{right:calc(var(--pad) - 13px)}
 .tl-seq{position:absolute;left:var(--pad);right:var(--pad);bottom:var(--foot);height:var(--tl);transition:left .45s var(--ease),right .45s var(--ease);touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 .tl-seq.scrub{cursor:grabbing}
@@ -145,7 +150,7 @@ button.link{min-height:44px}
 .tl.up::before{display:block}
 .tl.up::after{top:-30px;-webkit-mask-image:linear-gradient(transparent,#000 14px);mask-image:linear-gradient(transparent,#000 14px)}
 .tl.up .tl-seq{left:calc(var(--pad) + 116px);right:calc(var(--pad) + 116px);height:calc(var(--tl) + 20px)}
-.tl.up .tl-tools{opacity:1;visibility:visible}
+.tl.up .tl-tools{opacity:1;pointer-events:auto}
 .tl.up .tl-clip span{opacity:1;transform:none}
 .tl.up .tl-clip:hover span,.tl.up .tl-clip:focus-visible span,.tl.up .tl-clip[aria-current] span{color:var(--text)}
 .tl.up .tl-clip:hover span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
@@ -403,7 +408,7 @@ html.razor .blade{display:block}
   .jr-stop,.yours{grid-template-columns:minmax(0,1fr)}
   .yours canvas{justify-self:start;max-height:70vh}
   .ways{grid-template-columns:repeat(3,auto)}
-  .open .do{flex-direction:row-reverse;justify-content:flex-end}
+  .open .do{flex-direction:row-reverse}.open .do .btn{margin-right:auto}
   .ways .free{grid-column:1/-1}
   .lab{width:min(100%,420px)}
 }

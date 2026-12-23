@@ -52,7 +52,7 @@ function poster() {
   c.fillStyle = '#FF4A1C'; c.fillRect(P + wide - 4, y0 - 22, 5, th + 44); const long = [...v].sort((a, b) => b.ms - a.ms)[0]; if (long) text(`Longest in ${long.name}`, P, y0 - 26, 28, 400, 'Libre Franklin', '#5E5E67');
 
   const facts = [[timecode(total), 'on the page'], session.beat ? [`${session.beat.hits}/${session.beat.of}`, 'on the beat'] : session.cuts ? [String(session.cuts), session.cuts === 1 ? 'cut with the razor' : 'cuts with the razor'] : [`${Math.round(watched() * 100)}%`, 'of the page watched']];
-  let fx = P; facts.forEach(([n, t]) => { const a = text(n, fx, 1066, 64, 600, 'Science Gothic'), b = text(t, fx, 1112, 28, 400, 'Libre Franklin', '#5E5E67'); fx += Math.max(a, b) + 72; });
+  let fx = P; facts.forEach(([n, t]) => { const a = text(n, fx, 1066, 52, 600, 'Science Gothic'), b = text(t, fx, 1110, 27, 400, 'Libre Franklin', '#5E5E67'); fx += Math.max(a, b) + 48; });
   const own = session.bucket && session.bucket(); if (own) c.drawImage(own, W - P - 270, 976, 320, 320);
   text('anmol.dpdns.org', P, H - 84, 30);
 }
