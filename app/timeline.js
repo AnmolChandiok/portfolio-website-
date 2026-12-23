@@ -70,19 +70,23 @@ function update() {
 }
 const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
 
-/* scroll on the site curve; any input from the visitor takes over at once */
+/* scroll on the site curve; any input from the visitor takes over at once.
+   A target given as a function is followed while it moves, because sections on the way can still be loading. */
 export function glide(top, dur = 950) {
-  cancelAnimationFrame(glideId); stopPlay(); top = clamp(top, 0, docH - vh());
-  if (calm()) { scrollTo(0, top); return; }
-  const y0 = scrollY, t0 = performance.now(), d = top - y0; if (Math.abs(d) < 2) return;
-  const run = now => { const t = (now - t0) / dur; scrollTo(0, y0 + d * (t >= 1 ? 1 : site.ease(t))); if (t < 1) glideId = requestAnimationFrame(run); };
-  glideId = requestAnimationFrame(run);
+  cancelAnimationFrame(glideId); stopPlay(); if (calm()) dur = 0;
+  const follow = typeof top === 'function', end = () => clamp(follow ? top() : top, 0, document.documentElement.scrollHeight - vh()), y0 = scrollY, t0 = performance.now(); let was = null;
+  const run = now => {
+    const t = dur ? Math.max(0, now - t0) / dur : 1, y = end(); if (t >= 1 && was != null && Math.abs(scrollY - was) > 2 && now - t0 > dur + 60) return;   // moved by hand
+    if (t < 1 || Math.abs(y - scrollY) >= 1) scrollTo(0, y0 + (y - y0) * (t >= 1 ? 1 : site.ease(t)));
+    was = scrollY; if (t < 1 || (follow && now - t0 < dur + 1500)) glideId = requestAnimationFrame(run);
+  };
+  if (dur) glideId = requestAnimationFrame(run); else run(t0);
 }
 const release = () => { cancelAnimationFrame(glideId); stopPlay(); };
 
-export function goTo(id) {
+export function goTo(id, jump) {
   const el = id && id !== 'top' ? document.getElementById(id) : document.body; if (!el) return;
-  glide(id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY - (el.dataset.flush != null ? 0 : 8));
+  glide(id === 'top' ? 0 : () => el.getBoundingClientRect().top + scrollY - (el.dataset.flush != null ? 0 : 8), jump ? 0 : undefined);
 }
 
 /* the play button: sit back, the page scrolls itself */
@@ -122,7 +126,7 @@ export function timeline() {
     const id = a.getAttribute('href').slice(1); if (id && id !== 'top' && !document.getElementById(id)) return;
     e.preventDefault(); goTo(id || 'top'); history.replaceState(null, '', id && id !== 'top' ? '#' + id : location.pathname);
   });
-  on('goto', goTo);
+  on('goto', id => goTo(id));
 
   /* time spent in each section, only while the page is actually being looked at */
   let t = performance.now();

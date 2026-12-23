@@ -2,7 +2,7 @@
 import { $, once, emit, calm } from './util.js';
 import { load } from './data.js';
 import { hero } from './hero.js';
-import { timeline, build } from './timeline.js';
+import { timeline, build, goTo } from './timeline.js';
 import { setSound, soundOn } from './sound.js';
 
 const sections = Promise.all([import('./work.js'), import('./rest.js')]);   // fetched while the content loads
@@ -36,4 +36,4 @@ const lazy = (id, file) => once($(id), async () => { (await import(file)).defaul
 lazy('cut', './cut.js'); lazy('packaging', './wrap.js'); lazy('motion', './move.js'); lazy('contact', './credits.js');
 import('./razor.js').then(m => m.default());
 
-if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) requestAnimationFrame(() => el.scrollIntoView()); }
+if (location.hash.length > 1 && document.getElementById(location.hash.slice(1))) requestAnimationFrame(() => goTo(location.hash.slice(1), true));

@@ -11,8 +11,8 @@ const TEXT = 'h1, h2, h3, p, li, dt, dd, label, figcaption, a', LOOSE = 'img, sp
 const VARS = ['--c', '--text', '--ground', '--panel', '--tone', '--dim', '--hair', '--ar', '--f', '--x', '--cx', '--at', '--off'];
 const BLADE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="2.5" y="6.8" width="19" height="10.4" rx="1.6" fill="#fff" stroke="#121214" stroke-width="1.7"/><path d="M7 12h10" stroke="#121214" stroke-width="1.7"/><circle cx="7" cy="12" r="1.7" fill="#121214"/><circle cx="17" cy="12" r="1.7" fill="#121214"/></g></svg>';
 
-const cutUp = new Map();   // element -> { cuts, shards, timer }
-let on = false, blade = null;
+const cutUp = new Map();   // element -> { cuts, shards, box, timer }
+let on = false, blade = null, watch = 0;
 
 const canvases = el => $$('canvas', el).concat(el.matches('canvas') ? [el] : []);
 
@@ -31,6 +31,7 @@ function sliver(el, look, box, from, to) {
     if (!d.style) return; const [ink, fill] = look.inner[k];
     d.style.color = ink; if (fill !== 'rgba(0, 0, 0, 0)') d.style.backgroundColor = fill;
   });
+  const typed = $$('input', el); $$('input', c).forEach((n, k) => { n.value = typed[k].value; });   // copies start out empty
   canvases(c).forEach((t, k) => {   // canvases do not copy their pixels
     try { t.width = look.pics[k].width; t.height = look.pics[k].height; t.getContext('2d').drawImage(look.pics[k], 0, 0); t.style.opacity = 1; } catch (e) {}
   });
@@ -57,7 +58,7 @@ function slice(el, atX) {
     document.body.appendChild(c); g.shards.push(c); void c.offsetWidth; c.style.transform = c._to;
   }
   old.forEach(s => s.remove());
-  el.classList.add('was-cut'); cutUp.set(el, g);
+  el.classList.add('was-cut'); g.box = box; cutUp.set(el, g); guard();
   clearTimeout(g.timer); g.timer = setTimeout(() => heal(el), 7000);
 
   const flash = document.createElement('div'); flash.className = 'slash';
@@ -73,17 +74,33 @@ function heal(el) {
 }
 const healAll = () => [...cutUp.keys()].forEach(heal);
 
+/* pieces only make sense while the thing they came from stays put: if it is filtered away, rewritten or scrolls off, they go at once */
+function guard() {
+  if (watch) return;
+  watch = setInterval(() => {
+    cutUp.forEach((g, el) => {
+      const r = el.getBoundingClientRect(), b = g.box; if (el.isConnected && r.width && Math.abs(r.left + scrollX - b.x) < 12 && Math.abs(r.top + scrollY - b.y) < 12 && Math.abs(r.width - b.w) < 12) return;
+      clearTimeout(g.timer); cutUp.delete(el); g.shards.forEach(s => s.remove()); el.classList.remove('was-cut');
+    });
+    if (!cutUp.size) { clearInterval(watch); watch = 0; }
+  }, 100);
+}
+
 function find(x, y) {
-  // an already cut thing is hidden, so look for its box first
-  for (const [el] of cutUp) { const r = el.getBoundingClientRect(); if (x > r.left && x < r.right && y > r.top && y < r.bottom) return el; }
-  const hit = document.elementFromPoint(x, y); if (!hit) return null;
-  const t = hit.closest(PARTS) || hit.closest(TEXT) || hit.closest(LOOSE); return t && !t.closest('.tl, .shard, .blade, dialog') ? t : null;
+  const hit = document.elementFromPoint(x, y), t = hit && (hit.closest(PARTS) || hit.closest(TEXT) || hit.closest(LOOSE));
+  /* a thing that is already cut is hidden and cannot be hit, so check its box, unless something else lies on top of it */
+  for (const el of [...cutUp.keys()].reverse()) {
+    const r = el.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+    if (t && t.matches(PARTS) && !t.contains(el) && el.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) continue;
+    return el;
+  }
+  return t && !t.closest('.tl, .shard, .blade, dialog') ? t : null;
 }
 
 function use(v) {
   on = v; document.documentElement.classList.toggle('razor', v);
   $('tl-razor').setAttribute('aria-pressed', v); $('nudge').hidden = true; store.set('razor', 1);
-  if (v) toast(touchy ? 'Tap anything to cut it. Tap the razor again to stop.' : 'Click anything to cut it. V puts the razor away, Ctrl+Z undoes.');
+  if (!v) healAll(); else toast(touchy ? 'Tap anything to cut it. Tap the razor again to stop.' : 'Click anything to cut it. V puts the razor away, Ctrl+Z undoes.');
 }
 
 export default function razor() {
@@ -110,7 +127,7 @@ export default function razor() {
     if (typing(e) || $('player').open) return; const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && k === 'z') { if (cutUp.size) { e.preventDefault(); healAll(); } return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (k === 'c') use(true); else if ((k === 'v' || k === 'escape') && on) { use(false); healAll(); }
+    if (k === 'c') use(true); else if ((k === 'v' || k === 'escape') && on) use(false);
   });
   addEventListener('resize', healAll);
 

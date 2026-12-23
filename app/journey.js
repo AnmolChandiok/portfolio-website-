@@ -1,6 +1,6 @@
 /* The career as a real timeline: years along the top, jobs as clips that overlap where they overlapped in life.
    Stops come from the #journey-data block in index.html. */
-import { $, $$, esc, clamp, calm, once, Tween, ticker } from './util.js';
+import { $, $$, esc, clamp, calm, once, Tween, ticker, cutting } from './util.js';
 import { D, strip, sharpen } from './data.js';
 import { tick } from './sound.js';
 
@@ -32,6 +32,16 @@ export function journey({ play }) {
   const map = root.querySelector('.jr-map'), tracks = root.querySelector('.jr-tracks'), head = root.querySelector('.jr-head'), stop = root.querySelector('.jr-stop'), clips = $$('.jr-clip', root);
   const size = () => { const th = innerWidth < 700 ? 38 : 46; map.style.setProperty('--th', th + 'px'); tracks.style.height = rows * (th + 4) + 6 + 'px'; clips.forEach(c => c.classList.toggle('bare', c.offsetWidth < 62)); }; size(); addEventListener('resize', size);
 
+  const words = s => {
+    const line = s.films.length || s.pics.length ? [s.kind, s.when, (s.tags || []).join(', ')] : [];
+    return `<h3>${esc(s.company).replace(' · ', '<br>')}</h3><p class="role">${esc(s.role)}</p><p>${esc(s.desc)}</p>${s.side ? `<p><a href="${esc(s.side.href)}">${esc(s.side.label)}</a></p>` : ''}${line.length ? `<p class="tags">${esc(line.join('. '))}</p>` : ''}`;
+  };
+  /* every stop gets the height of the longest one, so the page below holds still while the years play */
+  const level = () => {
+    const card = stop.querySelector('.jr-text'), probe = document.createElement('div'); if (!card) return; probe.className = 'jr-text'; probe.style.cssText = `position:absolute;visibility:hidden;min-height:0;width:${card.offsetWidth}px`; root.appendChild(probe);
+    let tall = 0; J.forEach(s => { probe.innerHTML = words(s); tall = Math.max(tall, probe.offsetHeight); }); probe.remove(); stop.style.setProperty('--tall', tall + 'px');
+  };
+
   let now = -1;
   function pick(i) {
     if (i === now || !J[i]) return; now = i; const s = J[i]; tick();
@@ -39,8 +49,7 @@ export function journey({ play }) {
     const pics = s.films.length ? s.films.slice(0, 3).map(v => `<button type="button" data-v="${v.i}" aria-label="Play ${esc(v.title)}"><span class="frame">${strip(v)}<span class="go">Play</span></span></button>`).join('')
       : s.pics.length ? s.pics.slice(0, 3).map(p => `<span class="frame"><span class="strip" style="--n:1;--ar:1"><img src="${esc(p)}" alt="" loading="lazy"></span></span>`).join('')
       : `<div class="jr-slate"><dl><div><dt>Kind</dt><dd>${esc(s.kind)}</dd></div><div><dt>Shot</dt><dd>${esc(s.when)}</dd></div><div><dt>Kit</dt><dd>${esc((s.tags || []).join(', '))}</dd></div></dl></div>`;
-    const line = s.films.length || s.pics.length ? [s.kind, s.when, (s.tags || []).join(', ')] : [];
-    stop.innerHTML = `<div class="jr-text" style="--c:var(--${s.label})"><h3>${esc(s.company).replace(' · ', '<br>')}</h3><p class="role">${esc(s.role)}</p><p>${esc(s.desc)}</p>${s.side ? `<p><a href="${esc(s.side.href)}">${esc(s.side.label)}</a></p>` : ''}${line.length ? `<p class="tags">${esc(line.join('. '))}</p>` : ''}</div><div class="jr-pics">${pics}</div>`;
+    stop.innerHTML = `<div class="jr-text" style="--c:var(--${s.label})">${words(s)}</div><div class="jr-pics">${pics}</div>`;
     stop.querySelectorAll('.jr-pics .frame').forEach(sharpen);
   }
   const x = new Tween(0, 2600); let auto = false;
@@ -55,12 +64,12 @@ export function journey({ play }) {
     let best = -1; J.forEach((s, i) => { if (m >= s.a && m < s.b) best = i; }); if (best < 0) J.forEach((s, i) => { if (m >= s.a) best = i; }); return Math.max(0, best);
   };
   const wake = ticker(t => { const live = x.step(t); paint(); if (auto) pick(at(x.v)); return live; });
-  const move = e => { auto = false; const b = map.getBoundingClientRect(), p = clamp((e.clientX - b.left) / b.width) * 100; x.set(p); wake(); pick(at(p, e.clientY - tracks.getBoundingClientRect().top)); };
+  const move = e => { if (cutting()) return; auto = false; const b = map.getBoundingClientRect(), p = clamp((e.clientX - b.left) / b.width) * 100; x.set(p); wake(); pick(at(p, e.clientY - tracks.getBoundingClientRect().top)); };
   map.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) move(e); }); map.addEventListener('pointerdown', move);
   clips.forEach((c, i) => c.addEventListener('focus', () => { if (!c.matches(':focus-visible')) return; auto = false; x.set(pct((J[i].a + J[i].b) / 2)); wake(); pick(i); }));
   stop.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { const v = D.videos[+b.dataset.v]; play(v, b.querySelector('.frame'), J[now].films); } });
 
   /* the first time it is seen, it plays through to today */
-  x.set(calm() ? 100 : 0); paint(); pick(calm() ? J.length - 1 : 0);
+  x.set(calm() ? 100 : 0); paint(); pick(calm() ? J.length - 1 : 0); level(); addEventListener('resize', level); if (document.fonts && document.fonts.ready) document.fonts.ready.then(level);
   if (!calm()) once(map, () => { auto = true; x.to(99.6, 3200); wake(); }, '-25% 0px');
 }
