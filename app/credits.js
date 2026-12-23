@@ -1,6 +1,6 @@
 /* The end. LET'S TALK as playable letters, every way to reach Anmol, and the visitor's own cut:
    a poster of how long they stayed in each part of the page, with their name set the same way his is. */
-import { $, $$, esc, clamp, calm, near, toast, timecode, store, Tween, ticker, touchy } from './util.js';
+import { $, $$, esc, clamp, calm, near, toast, timecode, store, Tween, ticker, touchy, cutting } from './util.js';
 import { D, HEX } from './data.js';
 import { letter, natural, drawWord } from './type.js';
 import { session, visits, watched } from './timeline.js';
@@ -25,7 +25,7 @@ function talk(text) {
   const wake = ticker(now => { let live = false; L.forEach(l => { if (l.w.step(now)) live = true; }); draw(); return live; });
   new ResizeObserver(draw).observe(root); draw();
   let on = -1; const pick = i => { if (i === on) return; on = i; L.forEach((l, k) => { const d = Math.abs(k - i); l.w.to(i < 0 ? 1 : d === 0 ? 2.5 : d === 1 ? 1.15 : .72, 520); }); if (i >= 0) tick(); wake(); };
-  root.addEventListener('pointermove', e => { const el = e.target.closest('.ltr'); if (el) pick(L.findIndex(l => l.el === el)); }); root.addEventListener('pointerleave', () => pick(-1));
+  root.addEventListener('pointermove', e => { const el = e.target.closest('.ltr'); if (el && !cutting()) pick(L.findIndex(l => l.el === el)); }); root.addEventListener('pointerleave', () => { if (!cutting()) pick(-1); });
   if (!calm()) { const io = near(root, v => { if (v) { io.disconnect(); L.forEach((l, i) => setTimeout(() => { l.w.to(1, 760); wake(); }, i * 55)); } }, '-12% 0px'); }
 }
 

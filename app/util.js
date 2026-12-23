@@ -82,6 +82,9 @@ export function toast(msg) {
   t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
 }
 
+/* is the razor out? then things hold still so they can be cut */
+export const cutting = () => document.documentElement.classList.contains('razor');
+
 /* is the visitor typing into a field? */
 export const typing = e => !!(e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'));
 

@@ -22,7 +22,7 @@
   --sky:#39B8F2;--mint:#27D3A2;--mango:#FFC23C;--rose:#FF86B8;--violet:#9B87F5;--dark:#121214;
   --bg:#F1F1F2;--surface:#fff;--ink:#121214;--muted:#5C5C65;--ghost:#B9B9C0;--line:#D8D8DC;--tone:#E5E5E8;--accent:#FF4A1C;
   --f-display:"Science Gothic","Arial Black",Arial,sans-serif;--f-sans:"Libre Franklin","Helvetica Neue",Arial,sans-serif;
-  --gutter:clamp(14px,1.7vw,28px);--r:7px;--r-card:10px;--seam:clamp(4px,.5vw,7px);--ease:cubic-bezier(.2,.8,.2,1);color-scheme:light
+  --gutter:max(clamp(14px,1.7vw,28px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--r:7px;--r-card:10px;--seam:clamp(4px,.5vw,7px);--ease:cubic-bezier(.2,.8,.2,1);color-scheme:light
 }
 :root[data-theme="dark"]{--bg:#141416;--surface:#1E1E22;--ink:#F4F4F6;--muted:#A6A6B0;--ghost:#55555E;--line:#38383F;--tone:#27272C;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
@@ -60,7 +60,7 @@ button{font:inherit;color:inherit}
 .draft .wrap{padding-block:12px}
 
 /* hero: one big clip on the blue label */
-.hero{margin:0 var(--seam);padding:clamp(20px,2.4vw,38px);border-radius:clamp(10px,1vw,14px);background:var(--sky);color:var(--dark)}
+.hero{margin:0 var(--seam);padding:clamp(20px,2.4vw,38px) max(clamp(20px,2.4vw,38px),var(--gutter));border-radius:clamp(10px,1vw,14px);background:var(--sky);color:var(--dark)}
 .hero h1{font-size:clamp(2.6rem,8.6vw,8.4rem);font-weight:900;font-stretch:88%;line-height:.92;margin:clamp(26px,5vw,80px) 0 clamp(14px,1.6vw,24px)}
 .hero .tag{font-size:clamp(1.1rem,1.7vw,1.5rem);line-height:1.4;max-width:40ch}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:var(--seam);margin:clamp(26px,3.4vw,52px) 0 0}
@@ -150,7 +150,7 @@ blockquote{margin:0;font:800 clamp(1.6rem,3.6vw,3.2rem)/1.08 var(--f-display);fo
 .who b{font-weight:700}
 
 /* footer cta */
-.cta{margin:clamp(56px,8vw,120px) var(--seam) var(--seam);padding:clamp(24px,3.4vw,56px);border-radius:clamp(10px,1vw,14px);background:var(--mango);color:var(--dark)}
+.cta{margin:clamp(56px,8vw,120px) var(--seam) var(--seam);padding:clamp(24px,3.4vw,56px) max(clamp(24px,3.4vw,56px),var(--gutter));border-radius:clamp(10px,1vw,14px);background:var(--mango);color:var(--dark)}
 .cta h2{font-size:clamp(2.4rem,7.4vw,7rem);font-weight:900;line-height:.94;margin:clamp(20px,3vw,48px) 0 0}
 footer{padding-block:20px 28px;font-size:.95rem}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}

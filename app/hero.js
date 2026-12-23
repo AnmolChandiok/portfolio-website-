@@ -1,7 +1,7 @@
 /* The name. Two rows of clips, one letter each, and every letter holds a real project.
    Slide across it and the clip under the playhead opens while the other letters give up their width.
    Top row prefers landscape films, bottom row prefers vertical ones, and both O's are screens that never stop playing. */
-import { $, Tween, ticker, clamp, calm, touchy, near, esc, emit, on } from './util.js';
+import { $, Tween, ticker, clamp, calm, touchy, near, esc, emit, on, cutting } from './util.js';
 import { letter, natural, slimmest } from './type.js';
 import { D, LABELS, featured, strip, sharpen } from './data.js';
 
@@ -117,7 +117,7 @@ export function hero({ play }) {
     return r.ids[k];
   }
   function scrub(e) {
-    if (document.documentElement.classList.contains('razor')) return;
+    if (cutting()) return;
     const b = root.getBoundingClientRect(), x = clamp(e.clientX - b.left, 0, W), y = clamp(e.clientY - b.top, 0, H - 1);
     const i = at(x, y), l = L[i]; auto.hold(); open(i, x);
     if (!l.item.pack && l.item.n > 1 && l.pw > 20) frameOf(l, clamp(Math.floor((x - (l.x + l.lw)) / l.pw * l.item.n), 0, l.item.n - 1));
@@ -128,7 +128,7 @@ export function hero({ play }) {
     let t = 0, k = 0, cuts = 0, on = false, held = 0, seen = true, paused = calm();
     const order = []; { const by = words.map((_, w) => L.map((l, i) => i).filter(i => L[i].word === w)); const mx = Math.max(...by.map(b => b.length)); for (let j = 0; j < mx; j++) by.forEach((b, w) => { const i = b[(j * 2 + w) % b.length]; if (!order.includes(i)) order.push(i); }); L.forEach((l, i) => { if (!order.includes(i)) order.push(i); }); }
     const beat = () => {
-      if (!on || paused || !seen || document.hidden || performance.now() < held) return;
+      if (!on || paused || !seen || document.hidden || cutting() || performance.now() < held) return;
       const l = L[active];
       if (l && cuts < Math.max(3, l.item.n || 1)) { cuts++; frameOf(l, cuts % (l.item.n || 1)); return; }
       cuts = 0; const i = order[k++ % order.length], r = rows.find(r => r.ids.includes(i)), b = r.rest[r.ids.indexOf(i)]; open(i); headX.to((b[0] + b[1]) / 2, 640); frameOf(L[i], 0); wake();
