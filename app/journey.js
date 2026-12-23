@@ -4,7 +4,7 @@ import { $, $$, esc, clamp, calm, once, Tween, ticker, cutting } from './util.js
 import { D } from './data.js';
 import { tick } from './sound.js';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ROW = 62;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ROW = 58;
 const today = (() => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth() + 1; })();
 
 /* "2024-11", "now", or read off the written dates ("2023 – 2024", "Sep 2023 – Dec 2023") */

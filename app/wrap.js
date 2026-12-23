@@ -90,7 +90,7 @@ export default async function wrap() {
   let isOwn = false, yaw = -.35, vy = 0, pitch = .2, drag = null, seen = false, moving = !calm(), hushed = false, t0 = 0, quality = 2, pace = 16, frames = 0; const whip = new Tween(0, 950);
   function frame(w, h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   const size = () => frame(stage.clientWidth, stage.clientHeight);
-  const aim = aspect => { const d = 32 / Math.min(1, aspect / .84), y = 5.75; camera.position.set(0, y + d * Math.sin(pitch), d * Math.cos(pitch)); camera.lookAt(0, y, 0); };
+  const aim = aspect => { const d = 34 / Math.min(1, aspect / 1.04), y = 5.3; camera.position.set(0, y + d * Math.sin(pitch), d * Math.cos(pitch)); camera.lookAt(0, y, 0); };
 
   /* draws only while something is changing and the stage is really on screen, and steps itself down on slow machines */
   const wake = ticker(now => {
@@ -117,7 +117,7 @@ export default async function wrap() {
   const print = () => { drawLabel(own.a, state.brand, state.color, state.style); drawLid(own.b, state.brand, state.color, state.style); own.label.needsUpdate = own.lid.needsUpdate = true; };
   const wa = () => { const t = state.brand ? `Hi Anmol, I put "${state.brand}" on a bucket on your website. Can you design the real packaging?` : 'Hi Anmol, I need packaging designed.'; const n = D.phone.replace(/\D/g, ''); $('lab-ask').href = n ? `https://wa.me/${n}?text=${encodeURIComponent(t)}` : `mailto:${D.email}?subject=Packaging&body=${encodeURIComponent(t)}`; $('lab-ask').target = '_blank'; $('lab-ask').rel = 'noopener'; }; wa();
   function update() {
-    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-more').hidden = $('lab-act').hidden = !mine; $('lab').classList.toggle('mine', mine); if (mine) print(); wake();
+    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-more').hidden = $('lab-act').hidden = $('lab-reset').hidden = !mine; $('lab').classList.toggle('mine', mine); if (mine) print(); wake();
     shot.dataset.scene = mine ? ROOM[state.color] : 'rose'; emit('light');
     if (mine === isOwn) return; isOwn = mine; clearTimeout(swapT); vy = 0; const now = (yaw + whip.v) % (Math.PI * 2);
     if (calm()) { wear(mine); yaw = 0; whip.set(0); return; }
@@ -127,7 +127,7 @@ export default async function wrap() {
   $('lab').addEventListener('submit', e => { e.preventDefault(); input.blur(); });
   const choose = (box, key) => $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.k; $$('button', $(box)).forEach(x => x.setAttribute('aria-pressed', x === b)); update(); });
   choose('lab-colors', 'color'); choose('lab-styles', 'style');
-  $('lab-reset').addEventListener('click', () => { input.value = ''; state.brand = ''; update(); });
+  $('lab-reset').addEventListener('click', () => { input.value = ''; state.brand = ''; update(); input.focus({ preventScroll: true }); });
 
   /* ---- a picture to keep ---- */
   function snapshot(w, h, turn = 0) {

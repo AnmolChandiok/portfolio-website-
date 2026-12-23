@@ -6,10 +6,10 @@ import { D, strip, sharpen } from './data.js';
 import { glide } from './timeline.js';
 import { tick } from './sound.js';
 
-const PULL = 1.7;   // how far the strip travels for every pixel scrolled
+const PULL = 2;   // how far the strip travels for every pixel scrolled
 
 export function work({ play }) {
-  const sec = $('work'), pin = sec.firstElementChild, track = $('reel'), grid = $('grid'), tabs = $('tabs');
+  const sec = $('work'), pin = sec.firstElementChild, track = $('reel'), grid = $('grid'), tabs = $('tabs'), low = tabs.parentNode;
   if (!D.videos.length) { sec.hidden = true; return; }
   sec.dataset.colors = D.videos.map(v => v.label).join(',');
   const roomy = matchMedia('(hover:hover) and (min-width:861px) and (min-height:460px)'), head = document.createElement('span'); head.className = 'film-head'; pin.appendChild(head);
@@ -29,8 +29,9 @@ export function work({ play }) {
   const span = () => live.at(-1).x + live.at(-1).w - live[0].x;
   function layout() {
     mode = calm() && !touchy ? 'wall' : roomy.matches ? 'pinned' : 'swipe'; live = films.filter(f => !f.el.hidden);
-    ['wall', 'pinned', 'swipe'].forEach(m => sec.classList.toggle(m, m === mode)); if (mode !== 'pinned') { sec.style.height = track.style.transform = ''; travel = 0; }
-    const off = mode === 'pinned' ? grid.offsetLeft : 0; live.forEach(f => { f.x = off + f.el.offsetLeft; f.w = f.el.offsetWidth; });
+    ['wall', 'pinned', 'swipe'].forEach(m => sec.classList.toggle(m, m === mode)); sec.toggleAttribute('data-flush', mode === 'pinned');
+    if (mode === 'pinned') { if (low.parentNode !== pin) pin.append(low); } else { sec.style.height = track.style.transform = ''; travel = 0; if (low.parentNode === pin) grid.before(low); }   // the filter sits under a strip that is pulled, and above one that is swiped
+    live.forEach(f => { f.x = f.el.offsetLeft; f.w = f.el.offsetWidth; });   // measured from the strip when it is pulled, from the scroller when it is swiped
     if (mode === 'pinned') {
       travel = Math.max(0, track.offsetWidth - pin.clientWidth); sec.style.height = `${Math.round(innerHeight + travel / PULL)}px`;
       const r = live[0].frame.getBoundingClientRect(), p = pin.getBoundingClientRect(); head.style.top = `${(r.top - p.top - 8).toFixed(1)}px`; head.style.height = `${(r.height + 16).toFixed(1)}px`;
