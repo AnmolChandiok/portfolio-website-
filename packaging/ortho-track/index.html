@@ -67,7 +67,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Textures live next to this file
-const LABEL_SRC = "/packaging/ortho-track/label.jpg";
+const LABEL_SRC = "/packaging/ortho-track/label.webp";
 const LID_SRC   = "/packaging/ortho-track/lid.jpg";
 
 const stage = document.getElementById('stage');
@@ -127,7 +127,10 @@ function tex(src){
   return t;
 }
 let pending = 2;
-function onAssetLoaded(){ if(--pending === 0){ const l=document.getElementById('loader'); l.style.opacity=0; setTimeout(()=>l.remove(),700); intro.start = performance.now(); } }
+function onAssetLoaded(){ if(--pending === 0){ const l=document.getElementById('loader'); l.style.opacity=0; setTimeout(()=>l.remove(),700); intro.start = performance.now();
+  // tell the portfolio page the model has landed, so it can drop its still placeholder
+  if (EMBED && parent !== window) setTimeout(() => { try { parent.postMessage({ type:'pack-ready' }, location.origin); } catch (e) {} }, intro.dur);
+} }
 
 const plastic = new THREE.MeshPhysicalMaterial({
   color:0xf7f7f6, roughness:0.2, metalness:0, clearcoat:1.0, clearcoatRoughness:0.08, envMapIntensity:1.3, side:THREE.DoubleSide
