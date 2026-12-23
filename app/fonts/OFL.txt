@@ -1,0 +1,8 @@
+Fonts in this folder, and the letter outlines in ../glyphs.js, are used under the SIL Open Font License 1.1
+https://openfontlicense.org
+
+science-gothic.woff2   Copyright 2025 The Science Gothic Project Authors (https://github.com/googlefonts/science-gothic)
+libre-franklin.woff2   Copyright 2020 The Libre Franklin Project Authors (https://github.com/impallari/Libre-Franklin)
+Anek Devanagari        Copyright 2022 The Anek Project Authors (https://github.com/EkType/Anek), used as an outline in index.html
+
+Both font files are subset to basic Latin and limited in axis range. No other changes were made.
