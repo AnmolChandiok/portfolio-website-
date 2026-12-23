@@ -127,7 +127,7 @@ button.link{min-height:44px}
 
 /* ---------------------------- the page as a timeline: a hairline with chapters, until you go near it */
 .tl{position:fixed;inset:auto 0 0;z-index:70;height:calc(var(--tl) + var(--foot));padding:0 var(--pad) var(--foot)}
-.tl::after{content:"";position:absolute;z-index:-1;inset:-28px 0 0;background:var(--ground);pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%);transition:top .45s var(--ease),background-color .6s cubic-bezier(.4,0,.2,1)}   /* whatever scrolls past fades out before it reaches the line */
+.tl::after{content:"";position:absolute;z-index:-1;inset:-28px 0 0;color:var(--ground);background:currentColor;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%);transition:top .45s var(--ease),color .6s cubic-bezier(.4,0,.2,1)}   /* whatever scrolls past fades out before it reaches the line. Painted with currentColor, because a browser may run a background fade on its own clock and get ahead of the page */
 .tl::before{content:"";position:absolute;inset:-34px 0 0;display:none}   /* a little more to aim at while it is open */
 .tl-tools{position:absolute;bottom:calc(var(--foot) + 4px);display:flex;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 .tl-tools:first-child{left:calc(var(--pad) - 13px)}.tl-tools:last-child{right:calc(var(--pad) - 13px)}
@@ -163,7 +163,7 @@ button.link{min-height:44px}
 .reel-head h2{font-size:clamp(1.75rem,3.2vw,3.4rem);line-height:1.16}
 .reel-head p{margin-top:16px;max-width:17em;color:var(--dim)}
 .films{display:flex;align-items:center}
-.film{--h:clamp(190px,56vh,620px);position:relative;flex:none;width:calc(var(--h)*var(--ar));text-align:left;transition:opacity .5s;opacity:.3}
+.film{--h:clamp(190px,56vh,620px);position:relative;flex:none;width:calc(var(--h)*var(--ar));text-align:left;transition:opacity .5s;opacity:.4}
 .film .frame{height:var(--h);border-radius:6px}
 .film.now,.film:focus-visible{opacity:1}
 .cap{position:absolute;left:0;top:calc(100% + 14px);white-space:nowrap;line-height:1.35;opacity:0;transition:opacity .3s}
@@ -186,7 +186,7 @@ button.link{min-height:44px}
 .reel:not(.pinned) .low{margin-top:clamp(22px,4vh,44px)}
 .reel:not(.pinned) .films{position:relative;align-items:flex-start;gap:18px;margin-top:22px;padding:8px var(--pad) 74px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);scrollbar-width:none}
 .reel:not(.pinned) .films::-webkit-scrollbar{display:none}
-.reel:not(.pinned) .film{--h:min(56vh,132vw,560px);width:min(calc(var(--h)*var(--ar)),calc(100vw - 2*var(--pad)));scroll-snap-align:center}
+.reel:not(.pinned) .film{--h:min(56vh,132vw,560px);width:min(calc(var(--h)*var(--ar)),calc(100vw - 2*var(--pad) - 24px));scroll-snap-align:center}
 .reel:not(.pinned) .film .frame{height:auto;aspect-ratio:var(--ar)}
 .reel:not(.pinned) .film-head{display:none}
 /* less motion asked for: nothing slides, the films simply stand in rows */
@@ -439,11 +439,14 @@ html.razor .blade{display:block}
   #cut-btn{width:100%}
   #cut-btn.live{min-width:100%}
   .stage{min-height:52vh;min-height:52svh}
+  .shot.mine .stage{min-height:36vh;min-height:36svh}   /* gives the colours the room they need, so it all still fits one screen */
   .graph{min-height:44vh;min-height:44svh}
   .flat-art{grid-template-columns:1fr}
   .flat-art img+img{width:44vw;margin:6px auto 0}
   .talk{height:min(84vw,44svh)}
   .ways{grid-template-columns:1fr;gap:8px}
+  @media (max-height:600px){.stage{min-height:39vh;min-height:39svh}}
+  @media (max-width:359px){.name-cap span{display:none}.ways button{margin-left:8px}}
   .facts div{grid-template-columns:4.4em 1fr}
   .p-top{flex-wrap:wrap}
   .p-what{flex:1 1 60%}
@@ -459,5 +462,7 @@ html.razor .blade{display:block}
   .stage,.graph{min-height:180px}
   .cut .low{min-height:84px}#cut-btn.live{min-height:84px}
   .low{grid-template-columns:minmax(0,1fr) auto}
+  .reel{margin-top:60px}
+  .tl:not(.up)::after{top:-6px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

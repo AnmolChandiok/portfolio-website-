@@ -35,8 +35,8 @@ export function journey({ play }) {
   const names = () => {
     const W = map.clientWidth, free = {};
     J.map((s, i) => i).sort((a, b) => J[a].a - J[b].a).forEach(i => {
-      const s = J[i], c = clips[i], t = c.firstChild, x = pct(s.a) / 100 * W, end = pct(s.b) / 100 * W, next = Math.min(W, ...J.filter(o => o.row === s.row && o.a > s.a).map(o => pct(o.a) / 100 * W - 14)), low = free[s.row] || 0; c.classList.remove('flip'); t.hidden = false;
-      const ok = [s.company, s.company.split(' · ')[0], s.company.split(' ')[0]].some(v => { t.textContent = v; const w = t.offsetWidth; if (x + w <= next) { free[s.row] = Math.max(end, x + w) + 14; return true; } if (next === W && end - w >= low) { c.classList.add('flip'); free[s.row] = W; return true; } return false; }); t.hidden = !ok;
+      const s = J[i], c = clips[i], t = c.firstChild, x = pct(s.a) / 100 * W, end = pct(s.b) / 100 * W, next = Math.min(W, ...J.filter(o => o.row === s.row && o.a > s.a).map(o => pct(o.a) / 100 * W - 8)), low = free[s.row] || 0; c.classList.remove('flip'); t.hidden = false;
+      const ok = [s.company, s.company.split(' · ')[0], s.company.split(' ')[0]].some(v => { t.textContent = v; const w = t.offsetWidth; if (x + w <= next) { free[s.row] = Math.max(end, x + w) + 14; return true; } if (next === W && end - w >= low) { c.classList.add('flip'); free[s.row] = W; return true; } return false; }); t.hidden = !ok; if (!ok) free[s.row] = Math.max(low, end + 8);
     });
   };
   const words = s => `<div><h3>${esc(s.company)}</h3><p class="when">${esc(s.when)}</p></div><div><p class="role">${esc(s.role)}</p><p>${esc(s.desc)}</p>${s.films.length ? `<p><button type="button" class="link" data-play>${s.films.length > 1 ? `Watch ${s.films.length} films from here` : 'Watch a film from here'}</button></p>` : ''}${s.side ? `<p><a class="link" href="${esc(s.side.href)}">${esc(s.side.label)}</a></p>` : ''}</div>`;
