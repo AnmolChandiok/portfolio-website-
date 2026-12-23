@@ -40,7 +40,7 @@ const LINES = [
 ];
 
 export default function cut({ play }) {
-  const el = $('cut'), btn = $('cut-btn'), mon = $('cut-mon'), shotEl = $('cut-shot'), lane = $('cut-beats'), count = $('cut-count'), scoreEl = $('cut-score'), tip = $('cut-tip'), reel = $('cut-reel');
+  const el = $('cut'), btn = $('cut-btn'), mon = $('cut-mon'), shotEl = $('cut-shot'), lane = $('cut-beats'), count = $('cut-count'), scoreEl = $('cut-score'), tip = $('cut-tip'), reel = $('cut-reel'), go = $('cut-go');
 
   /* the title is cut in two; the halves close up as the section scrolls into place */
   const A = new Word(el.querySelector('.half-a'), 'Cut'), B = new Word(el.querySelector('.half-b'), 'Cut'), word = el.querySelector('.cut-word');
@@ -70,7 +70,7 @@ export default function cut({ play }) {
   function start() {
     if (mode !== 'idle' && mode !== 'done') return;
     ({ ctx } = audio()); const { out } = audio(); if (music) music.kill();
-    mode = 'count'; emit('hush', true); cuts = []; hits = new Array(BEATS).fill(null); n = 0; last = -9; bpm = TEMPOS[level]; scoreEl.innerHTML = ''; tip.hidden = reel.hidden = true;
+    mode = 'count'; emit('hush', true); cuts = []; hits = new Array(BEATS).fill(null); n = 0; last = -9; bpm = TEMPOS[level]; scoreEl.innerHTML = ''; tip.hidden = reel.hidden = go.hidden = true;
     lane.innerHTML = ruler() + '<s></s>'; head = lane.lastChild; frameUp(); btn.textContent = 'Get ready'; btn.classList.add('live');
     const now = ctx.currentTime + .15; t0 = now + 4 * beat(); countIn(ctx, out, now, bpm); music = score(ctx, out, t0, bpm); show(0); run();
   }
@@ -100,7 +100,7 @@ export default function cut({ play }) {
       raf = requestAnimationFrame(loop);
     }; raf = requestAnimationFrame(loop);
   }
-  const label = () => { btn.classList.remove('live', 'hit'); btn.textContent = mode === 'done' ? (level ? 'Go again, faster' : 'Cut it again') : 'Start the music'; wait = performance.now() + 500; };
+  const label = () => { go.hidden = false; go.textContent = mode === 'done' ? 'Again' : 'Start'; btn.classList.remove('live', 'hit'); btn.textContent = mode === 'done' ? (level ? 'Go again, faster' : 'Cut it again') : 'Start the music'; wait = performance.now() + 500; };
 
   function finish() {
     const good = hits.filter(Boolean), g = good.length, avg = g ? Math.round(good.reduce((a, h) => a + h.off, 0) / g * 1000) : 0, best = Math.max(store.get('cut', 0), g); store.set('cut', best);
@@ -118,7 +118,7 @@ export default function cut({ play }) {
   reel.addEventListener('click', () => { const reels = D.videos.filter(v => v.ar < 1 && /reel|short/i.test(v.category)), list = reels.length ? reels : D.videos; if (music) music.kill(); cancelAnimationFrame(raf); mode = 'done'; btn.disabled = false; label(); emit('hush', false); play(list[0], null, list); });
   btn.addEventListener('pointerdown', e => { if (mode === 'cut') { e.preventDefault(); press(e); } });
   btn.addEventListener('click', e => { if ((mode === 'idle' || mode === 'done') && performance.now() > wait) start(); else if (mode === 'cut' && !e.detail) press(); });
-  mon.addEventListener('pointerdown', e => { if (mode === 'cut') press(e); }); mon.addEventListener('click', () => { if (mode === 'idle' && performance.now() > wait) start(); });
+  mon.addEventListener('pointerdown', e => { if (mode === 'cut') press(e); }); mon.addEventListener('click', () => { if ((mode === 'idle' || mode === 'done') && performance.now() > wait) start(); });
   addEventListener('keydown', e => { if (e.code !== 'Space' || (mode !== 'cut' && mode !== 'count') || typing(e)) return; e.preventDefault(); if (!e.repeat) press(e); });
   /* leaving the section, or the tab, stops the music */
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }); near(el, v => { if (!v) leave(); });
