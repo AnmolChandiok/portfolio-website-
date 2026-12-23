@@ -2,7 +2,7 @@
 import { $, once, emit, calm } from './util.js';
 import { load } from './data.js';
 import { hero } from './hero.js';
-import { timeline, build, goTo } from './timeline.js';
+import { timeline, build, goTo, tint } from './timeline.js';
 import { setSound, soundOn } from './sound.js';
 
 const sections = Promise.all([import('./work.js'), import('./rest.js')]);   // fetched while the content loads
@@ -14,18 +14,15 @@ const play = async (...film) => { ready = ready || import('./player.js').then(m 
 hero({ play });
 
 /* ---- the plain parts ---- */
-const root = document.documentElement, bar = $('top-bar'); let y0 = 0;
-$('theme-btn').addEventListener('click', () => {
-  const dark = root.getAttribute('data-theme') !== 'dark';
-  dark ? root.setAttribute('data-theme', 'dark') : root.removeAttribute('data-theme');
-  try { localStorage.setItem('anmol-theme', dark ? 'dark' : 'light'); } catch (e) {}
-  $('theme-color').content = dark ? '#141416' : '#F1F1F2';
-});
+const root = document.documentElement, bar = $('top-bar'), dark = () => root.getAttribute('data-theme') === 'dark';
+const theme = () => { $('theme-link').textContent = dark() ? 'Switch to light' : 'Switch to dark'; tint(); };
+const swap = () => { dark() ? root.removeAttribute('data-theme') : root.setAttribute('data-theme', 'dark'); try { localStorage.setItem('anmol-theme', dark() ? 'dark' : 'light'); } catch (e) {} theme(); };
+$('theme-btn').addEventListener('click', swap); $('theme-link').addEventListener('click', swap); theme();
 $('still').addEventListener('click', e => { const b = e.currentTarget, stop = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', stop); b.setAttribute('aria-label', stop ? 'Play the moving pictures' : 'Pause the moving pictures'); emit('motion', !stop); });
 if (calm()) $('still').hidden = true;
 $('tl-sound').addEventListener('click', e => { setSound(!soundOn()); e.currentTarget.setAttribute('aria-pressed', soundOn()); });
-addEventListener('scroll', () => { const y = scrollY; bar.classList.toggle('solid', y > innerHeight * .7); if (Math.abs(y - y0) > 8) { bar.classList.toggle('away', y > y0 && y > innerHeight * .6); y0 = y; } }, { passive: true });
-bar.addEventListener('focusin', () => bar.classList.remove('away'));
+let y0 = scrollY; const top = () => { const y = scrollY; bar.classList.toggle('solid', y > innerHeight * .6); if (Math.abs(y - y0) > 8) { bar.classList.toggle('away', y > y0 && y > innerHeight * .3); y0 = y; } };
+addEventListener('scroll', top, { passive: true }); top(); bar.addEventListener('focusin', () => bar.classList.remove('away'));
 const title = document.title; document.addEventListener('visibilitychange', () => { document.title = document.hidden ? 'Paused: Anmol Chandiok' : title; });
 
 /* ---- sections ---- */

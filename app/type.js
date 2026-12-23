@@ -16,25 +16,23 @@ export const slimmest = ch => { const w = (G[ch] || G.X).w; return (w[0] - (w[1]
 /* and the widest it can be stretched */
 export const widest = ch => { const w = (G[ch] || G.X).w, n = w.length; return (w[n - 1] + (w[n - 1] - w[n - 2]) * .5) / 1000; };
 
+/* where every point of a letter sits when it is one particular width */
+function pose(g, want) {
+  const W = g.w, n = W.length; let i = 0; while (i < n - 2 && want > W[i + 1]) i++;
+  const span = W[i + 1] - W[i], t = Math.abs(span) < 2 ? .5 : clamp((want - W[i]) / span, i ? 0 : -.35, i === n - 2 ? 1.5 : 1);
+  return { ink: W[i] + span * t, p: mix(g.p[i], g.p[i + 1], t), k: g.k ? mix(g.k[i], g.k[i + 1], t) : null };
+}
+const mix = (a, b, t) => a.map((v, j) => v + (b[j] - v) * t);
+
 /* Outline of one letter drawn to fill w x h pixels (h = cap height).
-   Returns the path, where its ink starts and ends, and for an O the box of its counter. */
-export function letter(ch, w, h) {
+   Returns the path, where its ink starts and ends, and for an O the box of its hole. An O can also be opened (0 to 1): its walls thin out and the hole grows. */
+export function letter(ch, w, h, open = 0) {
   const g = G[ch]; if (!g || w <= 0 || h <= 0) return { d: '', x: 0, w: 0, k: null };
-  const s = h / 1000, want = w / s, W = g.w, n = W.length;
-  let i = 0; while (i < n - 2 && want > W[i + 1]) i++;
-  const span = W[i + 1] - W[i];
-  const t = Math.abs(span) < 2 ? .5 : clamp((want - W[i]) / span, i ? 0 : -.35, i === n - 2 ? 1.5 : 1);
-  const a = g.p[i], b = g.p[i + 1], ink = (W[i] + span * t) * s, x0 = (w - ink) / 2;
-  let d = '', j = 0;
-  for (const c of g.o) {
-    d += c;
-    for (let m = COST[c]; m--; j += 2) {
-      d += (x0 + (a[j] + (b[j] - a[j]) * t) * s).toFixed(1) + ' ' + (h - (a[j + 1] + (b[j + 1] - a[j + 1]) * t) * s).toFixed(1) + ' ';
-    }
-  }
-  let k = null;
-  if (g.k) { const p = g.k[i], q = g.k[i + 1], v = m => p[m] + (q[m] - p[m]) * t; k = [x0 + v(0) * s, h - v(3) * s, x0 + v(2) * s, h - v(1) * s]; }
-  return { d, x: x0, w: ink, k };
+  const s = h / 1000; let q = pose(g, w / s);
+  if (open > 0 && ch === 'O') { const o = pose(G.o, w / s); q = { ink: q.ink + (o.ink - q.ink) * open, p: mix(q.p, o.p, open), k: mix(q.k, o.k, open) }; }
+  const ink = q.ink * s, x0 = (w - ink) / 2; let d = '', j = 0;
+  for (const c of g.o) { d += c; for (let m = COST[c]; m--; j += 2) d += (x0 + q.p[j] * s).toFixed(1) + ' ' + (h - q.p[j + 1] * s).toFixed(1) + ' '; }
+  return { d, x: x0, w: ink, k: q.k ? [x0 + q.k[0] * s, h - q.k[3] * s, x0 + q.k[2] * s, h - q.k[1] * s] : null };
 }
 
 /* Shares W between letters: each gets its natural width, scaled so the row is exactly full. */

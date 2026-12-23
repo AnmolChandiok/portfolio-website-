@@ -1,7 +1,8 @@
 /* Your turn: cut on the beat.
-   Four bars of music, one kick per beat. Every press is a cut to a new shot. Then the visitor's own edit plays back in time.
+   At rest there is only a word, cut in two. Start the music and a monitor takes its place: four bars, one kick per beat,
+   and every press is a cut to a new shot. Then the visitor's own edit plays back in time.
    The music is synthesised and scheduled on the audio clock, so the beat grid it is judged against is exact. */
-import { $, esc, clamp, calm, near, store, typing, emit, on as listen } from './util.js';
+import { $, esc, clamp, calm, near, store, typing, emit } from './util.js';
 import { D, strip, sharpen, featured } from './data.js';
 import { audio, noise } from './sound.js';
 import { Word } from './type.js';
@@ -40,7 +41,7 @@ const LINES = [
 ];
 
 export default function cut({ play }) {
-  const el = $('cut'), btn = $('cut-btn'), mon = $('cut-mon'), shotEl = $('cut-shot'), lane = $('cut-beats'), count = $('cut-count'), scoreEl = $('cut-score'), tip = $('cut-tip'), reel = $('cut-reel'), go = $('cut-go');
+  const el = $('cut'), btn = $('cut-btn'), mon = $('cut-mon'), shotEl = $('cut-shot'), lane = $('cut-beats'), count = $('cut-count'), scoreEl = $('cut-score'), reel = $('cut-reel');
 
   /* the title is cut in two; the halves close up as the section scrolls into place */
   const A = new Word(el.querySelector('.half-a'), 'Cut'), B = new Word(el.querySelector('.half-b'), 'Cut'), word = el.querySelector('.cut-word');
@@ -52,14 +53,13 @@ export default function cut({ play }) {
   const pool = []; for (let f = 0; f < 4; f++) featured().forEach((v, i) => { if (f < v.n) pool.push({ v, f: (f + i) % v.n }); });
   const shots = [], cards = D.lines.length ? D.lines : ['Cut with purpose.'], tints = ['mango', 'rose', 'violet', 'sky', 'mint'];
   for (let i = 0, p = 0, c = 0; i < 30; i++) shots.push(i % 5 === 2 || !pool.length ? { card: cards[c % cards.length], tint: tints[c++ % tints.length] } : pool[p++ % pool.length]);
-  shotEl.innerHTML = shots.map(s => `<div class="mon-shot" style="visibility:hidden">${s.card ? `<div class="mon-card" style="--c:var(--${s.tint})"><span>${esc(s.card)}</span></div>` : `<span class="frame" style="--ar:${s.v.ar.toFixed(4)};--f:${s.f}">${strip(s.v, { eager: true })}</span>`}</div>`).join('');
-  const views = [...shotEl.children]; let cur = -1;
-  const show = i => { const k = ((i % views.length) + views.length) % views.length; if (k === cur) return; if (cur >= 0) views[cur].style.visibility = 'hidden'; views[cur = k].style.visibility = 'visible'; views.forEach((v, j) => v.classList.toggle('live', j === k)); };
-  if (innerWidth > 860) setTimeout(() => sharpen(shotEl), 1200);
-
-  /* waiting: a slow slideshow, so the monitor is never dead. It opens on a title card, which needs no download */
-  let mode = 'idle', idle = 2, seen = true, moving = !calm(); near(mon, v => { seen = v; }); listen('motion', v => { moving = v && !calm(); });
-  show(idle); setInterval(() => { if (mode === 'idle' && seen && moving && !document.hidden) show(++idle); }, 1150);
+  let views = [], cur = -1, mode = 'idle'; const turn = m => { mode = m; el.classList.toggle('on', m !== 'idle'); };
+  /* the pictures are fetched when the section comes on screen, not before */
+  const fetchShots = () => {
+    if (views.length) return; views = [...Array(shots.length)].map((_, i) => { const s = shots[i], d = document.createElement('div'); d.className = 'mon-shot'; d.style.visibility = 'hidden'; d.innerHTML = s.card ? `<div class="mon-card" style="--c:var(--${s.tint})"><span>${esc(s.card)}</span></div>` : `<span class="frame" style="--ar:${s.v.ar.toFixed(4)};--f:${s.f}">${strip(s.v, { eager: true })}</span>`; return shotEl.appendChild(d); });
+    if (innerWidth > 860) setTimeout(() => sharpen(shotEl), 1200);
+  };
+  const show = i => { fetchShots(); const k = ((i % views.length) + views.length) % views.length; if (k === cur) return; if (cur >= 0) views[cur].style.visibility = 'hidden'; views[cur = k].style.visibility = 'visible'; views.forEach((v, j) => v.classList.toggle('live', j === k && !calm())); };
 
   let level = 0, bpm = TEMPOS[0], t0 = 0, cuts = [], hits = [], last = -9, music = null, raf = 0, ctx = null, n = 0, wait = 0;
   const beat = () => 60 / bpm, total = () => BEATS * beat(), x = t => clamp(t / total()) * 100;
@@ -70,12 +70,12 @@ export default function cut({ play }) {
   function start() {
     if (mode !== 'idle' && mode !== 'done') return;
     ({ ctx } = audio()); const { out } = audio(); if (music) music.kill();
-    mode = 'count'; emit('hush', true); cuts = []; hits = new Array(BEATS).fill(null); n = 0; last = -9; bpm = TEMPOS[level]; scoreEl.innerHTML = ''; tip.hidden = reel.hidden = go.hidden = true;
+    turn('count'); el.classList.remove('scored'); emit('hush', true); cuts = []; hits = new Array(BEATS).fill(null); n = 0; last = -9; bpm = TEMPOS[level]; scoreEl.innerHTML = ''; reel.hidden = true;
     lane.innerHTML = ruler() + '<s></s>'; head = lane.lastChild; frameUp(); btn.textContent = 'Get ready'; btn.classList.add('live');
     const now = ctx.currentTime + .15; t0 = now + 4 * beat(); countIn(ctx, out, now, bpm); music = score(ctx, out, t0, bpm); show(0); run();
   }
-  /* bring the monitor and the button on screen together */
-  function frameUp() { const box = el.querySelector('.cut-in'), r = (box.offsetHeight ? box : el).getBoundingClientRect(), room = innerHeight - 76, want = r.top + scrollY - Math.max(8, (room - r.height) / 2); if (r.top < 0 || r.bottom > room) glide(want, 600); }
+  /* the monitor and the button belong on one screen */
+  function frameUp() { const r = el.getBoundingClientRect(), over = Math.max(0, r.height - innerHeight); if (Math.abs(r.top + over) > 6) glide(r.top + over + scrollY, 600); }
   function press(e) {
     // judge the moment the key went down, not the moment the browser got round to telling us
     const lag = e && e.timeStamp ? clamp((performance.now() - e.timeStamp) / 1000, 0, .3) : 0;
@@ -90,37 +90,38 @@ export default function cut({ play }) {
       const t = heard();
       if (mode === 'count') {
         const left = Math.ceil(-t / beat()); count.textContent = left > 0 && left < 5 ? left : '';
-        if (t >= -.18) { mode = 'cut'; btn.textContent = 'CUT'; count.textContent = ''; }
+        if (t >= -.18) { turn('cut'); btn.textContent = 'CUT'; count.textContent = ''; }
       } else if (mode === 'cut') {
         head.style.left = x(t) + '%'; if (t > total() + .75) return finish();
       } else if (mode === 'replay') {
         head.style.left = x(t) + '%'; let k = 0; for (const c of cuts) if (t >= c.t) k = c.shot; show(k);
-        if (t > total() + 1.2) { mode = 'done'; idle = cur; btn.disabled = false; label(); emit('hush', false); return; }
+        if (t > total() + 1.2) { turn('done'); btn.disabled = false; label(); emit('hush', false); return; }
       }
       raf = requestAnimationFrame(loop);
     }; raf = requestAnimationFrame(loop);
   }
-  const label = () => { go.hidden = false; go.textContent = mode === 'done' ? 'Again' : 'Start'; btn.classList.remove('live', 'hit'); btn.textContent = mode === 'done' ? (level ? 'Go again, faster' : 'Cut it again') : 'Start the music'; wait = performance.now() + 500; };
+  const label = () => { btn.classList.remove('live', 'hit'); btn.textContent = mode === 'done' ? (level ? 'Go again, faster' : 'Cut it again') : 'Start the music'; wait = performance.now() + 500; };
 
   function finish() {
     const good = hits.filter(Boolean), g = good.length, avg = g ? Math.round(good.reduce((a, h) => a + h.off, 0) / g * 1000) : 0, best = Math.max(store.get('cut', 0), g); store.set('cut', best);
     el.classList.toggle('scored', !!cuts.length);   // the result takes the place of the instructions
-    if (!cuts.length) { mode = 'idle'; label(); emit('hush', false); scoreEl.innerHTML = '<p>No cuts at all. A bold director\'s choice. Press the button on every kick to change the shot.</p>'; return; }
+    if (!cuts.length) { turn('idle'); label(); emit('hush', false); scoreEl.innerHTML = '<p>No cuts at all. A bold director\'s choice. Press the button on every kick to change the shot.</p>'; return; }
     session.beat = { hits: g, of: BEATS, bpm }; const line = LINES.find(l => g >= l[0])[1];
     const timing = g > 2 ? (Math.abs(avg) < 12 ? ' Dead centre on average.' : ` On average ${Math.abs(avg)} milliseconds ${avg < 0 ? 'early' : 'late'}.`) : '';
     level = g >= 12 ? Math.min(level + 1, TEMPOS.length - 1) : g < 6 ? Math.max(0, level - 1) : level;
     scoreEl.innerHTML = `<strong>${g} of ${BEATS} on the beat</strong><p>${line}${timing}${best > g ? ` Your best is ${best}.` : ''}</p>`; reel.hidden = !D.videos.length;
     /* their edit, laid out as clips and played back in time */
     lane.innerHTML = ruler() + [{ t: 0, shot: 0 }, ...cuts].map((c, i, a) => { const e = i + 1 < a.length ? a[i + 1].t : total(), s = shots[c.shot % shots.length], w = x(e) - x(c.t); return w < .6 ? '' : `<b style="left:${x(c.t).toFixed(2)}%;width:calc(${w.toFixed(2)}% - 2px);${s.card ? `background:var(--${s.tint})` : ''}">${s.card ? '' : `<span class="frame" style="height:100%;--f:${s.f}">${strip(s.v, { eager: true })}</span>`}</b>`; }).join('') + '<s></s>'; head = lane.lastChild;
-    const { ctx: c2, out } = audio(); btn.textContent = 'This is your edit'; btn.classList.remove('live', 'hit'); btn.disabled = true; mode = 'replay'; t0 = c2.currentTime + .35; music.kill(); music = score(c2, out, t0, bpm); show(0); run();
+    const { ctx: c2, out } = audio(); btn.textContent = 'This is your edit'; btn.classList.remove('live', 'hit'); btn.disabled = true; turn('replay'); t0 = c2.currentTime + .35; music.kill(); music = score(c2, out, t0, bpm); show(0); run();
   }
 
-  reel.addEventListener('click', () => { const reels = D.videos.filter(v => v.ar < 1 && /reel|short/i.test(v.category)), list = reels.length ? reels : D.videos; if (music) music.kill(); cancelAnimationFrame(raf); mode = 'done'; btn.disabled = false; label(); emit('hush', false); play(list[0], null, list); });
+  reel.addEventListener('click', () => { const reels = D.videos.filter(v => v.ar < 1 && /reel|short/i.test(v.category)), list = reels.length ? reels : D.videos; if (music) music.kill(); cancelAnimationFrame(raf); turn('done'); btn.disabled = false; label(); emit('hush', false); play(list[0], null, list); });
   btn.addEventListener('pointerdown', e => { if (mode === 'cut') { e.preventDefault(); press(e); } });
   btn.addEventListener('click', e => { if ((mode === 'idle' || mode === 'done') && performance.now() > wait) start(); else if (mode === 'cut' && !e.detail) press(); });
   mon.addEventListener('pointerdown', e => { if (mode === 'cut') press(e); }); mon.addEventListener('click', () => { if ((mode === 'idle' || mode === 'done') && performance.now() > wait) start(); });
   addEventListener('keydown', e => { if (e.code !== 'Space' || (mode !== 'cut' && mode !== 'count') || typing(e)) return; e.preventDefault(); if (!e.repeat) press(e); });
-  /* leaving the section, or the tab, stops the music */
-  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }); near(el, v => { if (!v) leave(); });
-  function leave() { if (mode !== 'idle' && mode !== 'done') { cancelAnimationFrame(raf); if (music) music.kill(); mode = 'idle'; count.textContent = ''; btn.disabled = false; label(); emit('hush', false); lane.innerHTML = ruler(); } }
+  /* leaving the section, or the tab, stops the music. Coming back, the section is as quiet as it was at first. */
+  const stop = () => { if (mode === 'idle' || mode === 'done') return; cancelAnimationFrame(raf); if (music) music.kill(); turn('idle'); count.textContent = ''; btn.disabled = false; label(); emit('hush', false); lane.innerHTML = ruler(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  near(el, v => { if (v) { fetchShots(); return; } stop(); if (mode === 'done') { turn('idle'); el.classList.remove('scored'); scoreEl.innerHTML = ''; reel.hidden = true; label(); } });
 }

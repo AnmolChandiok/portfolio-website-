@@ -1,16 +1,17 @@
-/* Packaging. The Ortho Track bucket stands in front of the word WRAP and can be turned.
-   Type a brand name and the same bucket is relabelled live, lid included, and the whole section is re-lit to match.
+/* Packaging. The Ortho Track bucket stands alone and can be turned.
+   Type a brand name and the same bucket is relabelled live, lid included, and the whole page is re-lit to match.
+   The colours and the other controls only show up once there is a name to use them on.
    three.js is only downloaded once this section is close. */
-import { $, $$, clamp, lerp, calm, near, Tween, ticker, toast, on, touchy } from './util.js';
+import { $, $$, clamp, lerp, calm, near, Tween, ticker, toast, on, emit, touchy } from './util.js';
 import { D, HEX } from './data.js';
 import { Word, drawWord } from './type.js';
 import { session } from './timeline.js';
 import { tick, ding } from './sound.js';
 
 const COLORS = ['mint', 'mango', 'violet', 'sky', 'rose', 'white'], PAPER = { ...HEX, white: '#FFFFFF' };
-/* the room colour each label colour looks best in */
+/* the page colour each label colour looks best in */
 const ROOM = { mint: 'mango', mango: 'violet', violet: 'mango', sky: 'rose', rose: 'mint', white: 'rose' };
-const STYLES = ['Blocks', 'Bold', 'Stripes'];
+const STYLES = ['Bold', 'Blocks', 'Stripes'];
 const FRONT = .41;   // the part of the wrap that faces the camera when the bucket is at rest
 
 /* a name reads best in short, wide rows, and a space is always the best place to break */
@@ -43,11 +44,11 @@ function drawLid(cv, name, color, style) {
 }
 
 export default async function wrap() {
-  const sec = $('packaging'), stage = $('stage'), cv = $('stage-3d'), word = new Word($('wrap-word'), 'Wrap');
-  const state = { brand: '', color: 'mint', style: 'Blocks' };
+  const shot = $('wrap-shot'), stage = $('stage'), cv = $('stage-3d'), word = new Word($('wrap-word'), 'Wrap');
+  const state = { brand: '', color: 'mint', style: 'Bold' };
 
   /* ---- controls ---- */
-  $('lab-colors').innerHTML = COLORS.map(k => `<button type="button" data-k="${k}" style="--c:${PAPER[k]}${k === 'white' ? ';box-shadow:inset 0 0 0 2px #C9C9CE' : ''}" aria-label="${k}" aria-pressed="${k === state.color}"></button>`).join('');
+  $('lab-colors').innerHTML = COLORS.map(k => `<button type="button" data-k="${k}" style="--c:${PAPER[k]}" aria-label="${k}" aria-pressed="${k === state.color}"></button>`).join('');
   $('lab-styles').innerHTML = STYLES.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === state.style}">${k}</button>`).join('');
 
   /* the word rides round an invisible bucket: the letter facing you is widest */
@@ -87,9 +88,9 @@ export default async function wrap() {
 
   /* ---- camera, drag, idle spin ---- */
   let isOwn = false, yaw = -.35, vy = 0, pitch = .2, drag = null, seen = false, moving = !calm(), hushed = false, t0 = 0, quality = 2, pace = 16, frames = 0; const whip = new Tween(0, 950);
-  function frame(w, h, cx = .5) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, w * (.5 - cx), 0, w, h); camera.updateProjectionMatrix(); }
-  const size = () => frame(stage.clientWidth, stage.clientHeight, parseFloat(getComputedStyle(sec).getPropertyValue('--cx')) / 100 || .5);
-  const aim = aspect => { const d = 36 / Math.min(1, aspect / .74), y = 6.15; camera.position.set(0, y + d * Math.sin(pitch), d * Math.cos(pitch)); camera.lookAt(0, y, 0); };
+  function frame(w, h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  const size = () => frame(stage.clientWidth, stage.clientHeight);
+  const aim = aspect => { const d = 32 / Math.min(1, aspect / .84), y = 5.75; camera.position.set(0, y + d * Math.sin(pitch), d * Math.cos(pitch)); camera.lookAt(0, y, 0); };
 
   /* draws only while something is changing and the stage is really on screen, and steps itself down on slow machines */
   const wake = ticker(now => {
@@ -116,17 +117,17 @@ export default async function wrap() {
   const print = () => { drawLabel(own.a, state.brand, state.color, state.style); drawLid(own.b, state.brand, state.color, state.style); own.label.needsUpdate = own.lid.needsUpdate = true; };
   const wa = () => { const t = state.brand ? `Hi Anmol, I put "${state.brand}" on a bucket on your website. Can you design the real packaging?` : 'Hi Anmol, I need packaging designed.'; const n = D.phone.replace(/\D/g, ''); $('lab-ask').href = n ? `https://wa.me/${n}?text=${encodeURIComponent(t)}` : `mailto:${D.email}?subject=Packaging&body=${encodeURIComponent(t)}`; $('lab-ask').target = '_blank'; $('lab-ask').rel = 'noopener'; }; wa();
   function update() {
-    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-reset').hidden = !mine; if (mine) print(); wake();
-    sec.style.setProperty('--c', `var(--${mine ? ROOM[state.color] : 'rose'})`);
+    const mine = !!state.brand; session.brand = state.brand; wa(); $('lab-more').hidden = $('lab-act').hidden = !mine; $('lab').classList.toggle('mine', mine); if (mine) print(); wake();
+    shot.dataset.scene = mine ? ROOM[state.color] : 'rose'; emit('light');
     if (mine === isOwn) return; isOwn = mine; clearTimeout(swapT); vy = 0; const now = (yaw + whip.v) % (Math.PI * 2);
     if (calm()) { wear(mine); yaw = 0; whip.set(0); return; }
     yaw = 0; whip.set(now - Math.PI * 4); whip.to(0, 1100); swapT = setTimeout(() => wear(mine), 170); wake(); tick();   // two fast turns that end facing front
   }
   const input = $('lab-brand'); input.addEventListener('input', () => { state.brand = input.value.replace(/\s+/g, ' ').trimStart().slice(0, 14).trimEnd(); update(); });
   $('lab').addEventListener('submit', e => { e.preventDefault(); input.blur(); });
-  const choose = (box, key) => $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.k; $$('button', $(box)).forEach(x => x.setAttribute('aria-pressed', x === b)); if (!state.brand) { state.brand = 'Your brand'; input.placeholder = 'Your brand'; } update(); });
+  const choose = (box, key) => $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.k; $$('button', $(box)).forEach(x => x.setAttribute('aria-pressed', x === b)); update(); });
   choose('lab-colors', 'color'); choose('lab-styles', 'style');
-  $('lab-reset').addEventListener('click', () => { input.value = ''; input.placeholder = 'Type a name'; state.brand = ''; update(); });
+  $('lab-reset').addEventListener('click', () => { input.value = ''; state.brand = ''; update(); });
 
   /* ---- a picture to keep ---- */
   function snapshot(w, h, turn = 0) {
