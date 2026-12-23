@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ortho Track Bucket · 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<title>Ortho Track bucket in 3D, packaging by Anmol Chandiok</title>
+<meta name="description" content="Turn the Ortho Track walking track bucket in 3D: wrap-around label and printed lid designed by Anmol Chandiok.">
+<meta name="theme-color" content="#FF86B8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-  :root{ --ink:#1d1d1f; --muted:#6e6e73; --brand:#ee4b22; --panel:#ffffff; }
+  @font-face{font-family:"Science Gothic";src:url(/app/fonts/science-gothic.woff2) format("woff2");font-weight:400 900;font-stretch:50% 150%;font-display:swap}
+  :root{ --ink:#121214; --panel:#ffffff; --room:#FF86B8; --display:"Science Gothic","Arial Black",Arial,sans-serif }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:#d0d0d0;color:var(--ink);font-family:"DM Sans",system-ui,sans-serif}
-  #stage{position:relative;width:100%;height:100vh;min-height:520px;overflow:hidden;
-    background:linear-gradient(180deg,#bbbbbb 0%,#c8c8c8 35%,#d8d8d8 70%,#e5e5e5 100%)}
+  html,body{height:100%;background:var(--room);color:var(--ink);font:700 15px/1.2 var(--display);font-stretch:90%}
+  #stage{position:relative;width:100%;height:100vh;height:100dvh;min-height:520px;overflow:hidden;background:var(--room)}
   canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
   canvas:active{cursor:grabbing}
-  .hud{position:absolute;pointer-events:none;inset:0;padding:24px 28px;display:flex;flex-direction:column;justify-content:space-between}
-  .title{font-size:13px;font-weight:600;color:var(--ink)}
-  .title small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
-  .bar{align-self:center;display:flex;align-items:center;gap:4px;padding:6px;background:var(--panel);border-radius:14px;
-    box-shadow:0 6px 24px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.08);pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:100%}
-  .sep{width:1px;height:22px;background:#e5e5ea;margin:0 6px}
-  button{font:500 12px "DM Sans",sans-serif;color:var(--ink);background:transparent;border:0;padding:9px 12px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
-  button:hover{background:#f2f2f4}
-  button.on{background:#1d1d1f;color:#fff}
-  .hint{position:absolute;right:28px;bottom:32px;font-size:12px;color:var(--muted);pointer-events:none}
-  .loader{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;letter-spacing:.2em;color:var(--muted);transition:opacity .6s}
-  @media (max-width:720px){.hud{padding:16px}.hint{display:none}button{padding:8px 9px}}
+  .hud{position:absolute;pointer-events:none;inset:0;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between}
+  .title{font-weight:900;font-size:clamp(1.7rem,3.3vw,3.4rem);line-height:.96;font-stretch:76%;max-width:7em}
+  .title a{display:inline-block;margin-bottom:14px;padding:12px 0;font-size:1rem;font-weight:700;font-stretch:90%;color:inherit;pointer-events:auto;text-underline-offset:.25em}
+  .title small{display:block}
+  .bar{align-self:center;display:flex;align-items:center;gap:4px;padding:6px;background:var(--panel);border-radius:11px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:100%}
+  .sep{width:2px;height:24px;background:#D8D8DC;margin:0 6px}
+  button{font:700 .92rem/1 var(--display);font-stretch:88%;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 13px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+  button:hover{background:#EAEAED}
+  button.on{background:var(--ink);color:#fff}
+  :focus-visible{outline:3px solid #FF4A1C;outline-offset:2px}
+  .hint{position:absolute;right:24px;top:36px;font-size:1rem;pointer-events:none}
+  .loader{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .6s}
+  @media (max-width:720px){.hud{padding:14px}.hint{display:none}button{padding:0 10px}}
   /* ?embed: used inside the portfolio card; the page around it carries the title */
   .embed .title,.embed .hint{display:none}
   .embed #stage{height:100%;min-height:0}
@@ -38,26 +40,26 @@
 <body>
 <script>if (/[?&]embed/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <div id="stage">
-  <div class="loader" id="loader">LOADING</div>
+  <div class="loader" id="loader">Loading the bucket</div>
   <div class="hud">
-    <div class="title">Ortho Track · Walking Track Bucket<small>Wrap-around label &amp; printed lid</small></div>
+    <div class="title"><a href="/#packaging">Back to the portfolio</a><small>Ortho Track walking track bucket</small></div>
     <div class="bar">
       <button data-view="front" class="on">Front</button>
-      <button data-view="frontLeft">Front Left</button>
-      <button data-view="frontRight">Front Right</button>
+      <button data-view="frontLeft">Left</button>
+      <button data-view="frontRight">Right</button>
       <button data-view="back">Back</button>
       <button data-view="top">Top</button>
       <span class="sep"></span>
       <button id="lidBtn">Open lid</button>
-      <button id="spinBtn">Auto spin</button>
+      <button id="spinBtn">Spin</button>
     </div>
   </div>
-  <div class="hint">Drag to rotate · Scroll to zoom</div>
+  <div class="hint">Drag to turn, scroll to zoom</div>
 </div>
 
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 }}
 </script>

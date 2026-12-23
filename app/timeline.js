@@ -23,9 +23,9 @@ export function build() {
   docH = document.documentElement.scrollHeight; W = seq.clientWidth;
   const box = secs.map(s => { const r = s.getBoundingClientRect(); return { el: s, y0: r.top + scrollY, y1: r.bottom + scrollY }; });
   box.forEach((b, i) => { b.y0 = i ? box[i - 1].y1 : 0; if (i === box.length - 1) b.y1 = docH; });
-  const size = box.map(b => Math.pow(b.y1 - b.y0, .72)), gap = W < 520 ? 2 : 3, k = (W - gap * (box.length - 1)) / size.reduce((a, v) => a + v, 0); let x = 0;
+  const size = box.map(b => Math.pow(b.y1 - b.y0, .72)), gap = W < 520 ? 2 : 3, wide = widths(size, W - gap * (box.length - 1), 25); let x = 0;
   clips = box.map((b, i) => {
-    const o = old.get(b.el) || { ms: 0, seen: 0 }, w = size[i] * k, colors = (b.el.dataset.colors || b.el.dataset.color || 'sand').split(',');
+    const o = old.get(b.el) || { ms: 0, seen: 0 }, w = wide[i], colors = (b.el.dataset.colors || b.el.dataset.color || 'sand').split(',');
     const c = { ...b, name: b.el.dataset.clip, x, w, colors, ms: o.ms, seen: o.seen, a: o.a }; x += w + gap; return c;
   });
   const have = new Set(clips.map(c => c.el));
@@ -35,11 +35,21 @@ export function build() {
       c.a = document.createElement('a'); c.a.className = 'tl-clip'; c.a.href = '#' + c.el.id; c.a.draggable = false;
       c.a.innerHTML = '<span></span>'; seq.insertBefore(c.a, head);
     }
-    c.a.firstChild.textContent = c.name; c.a.classList.toggle('bare', c.w < 46); c.a.classList.toggle('striped', c.colors.length > 1); c.a.classList.toggle('ends', c.colors[0] === 'text');
+    c.a.firstChild.textContent = c.name; c.a.classList.toggle('striped', c.colors.length > 1); c.a.classList.toggle('ends', c.colors[0] === 'text');
     c.a.style.cssText = `left:${c.x.toFixed(1)}px;width:${c.w.toFixed(1)}px;--seen:${c.seen.toFixed(3)};background:${stripes(c.colors)}`;
     c.a.setAttribute('aria-label', c.name);
   });
+  clips.forEach(c => { c.a.classList.remove('bare'); }); clips.map(c => c.w < 34 || c.a.firstChild.scrollWidth > c.a.firstChild.clientWidth + 1).forEach((v, i) => clips[i].a.classList.toggle('bare', v));   // a whole word or nothing
   update();
+}
+/* longer sections get longer clips, but every clip stays big enough to tap */
+function widths(size, room, min) {
+  const w = new Array(size.length); let open = size.map((_, i) => i), left = room;
+  for (;;) {
+    const k = left / open.reduce((a, i) => a + size[i], 0), small = open.filter(i => size[i] * k < min);
+    if (!small.length || small.length === open.length) { open.forEach(i => { w[i] = small.length ? left / open.length : size[i] * k; }); return w; }
+    small.forEach(i => { w[i] = min; left -= min; }); open = open.filter(i => !small.includes(i));
+  }
 }
 /* a section made of several kinds of work shows all of their colours, like a nested sequence */
 function stripes(cs) {
@@ -117,5 +127,5 @@ export function timeline() {
   /* time spent in each section, only while the page is actually being looked at */
   let t = performance.now();
   setInterval(() => { const now = performance.now(), d = now - t; t = now; if (!document.hidden && current && d < 2000) current.ms += d; }, 500);
-  build();
+  build(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);   // labels are measured, so measure again in the real typeface
 }

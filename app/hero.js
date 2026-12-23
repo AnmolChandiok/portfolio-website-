@@ -1,9 +1,9 @@
 /* The name. Two rows of clips, one letter each, and every letter holds a real project.
    Slide across it and the clip under the playhead opens while the other letters give up their width.
    Top row prefers landscape films, bottom row prefers vertical ones, and both O's are screens that never stop playing. */
-import { $, Tween, ticker, clamp, lerp, calm, touchy, near, esc, emit, on, site } from './util.js';
-import { letter, natural } from './type.js';
-import { D, featured, strip, sharpen, shape } from './data.js';
+import { $, Tween, ticker, clamp, calm, touchy, near, esc, emit, on } from './util.js';
+import { letter, natural, slimmest } from './type.js';
+import { D, LABELS, featured, strip, sharpen } from './data.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -17,7 +17,7 @@ function cast(words) {
       const wide = v => r === 0 ? v.ar >= 1 : v.ar < 1;
       const pick = pool.find(v => wide(v) && v.label !== last) || pool.find(v => wide(v)) || pool.find(v => v.label !== last) || pool[0];
       if (pick) pool.splice(pool.indexOf(pick), 1);
-      const item = pick || { ...D.videos[out.length % D.videos.length] };
+      const item = pick || D.videos[out.length % (D.videos.length || 1)] || { blank: true, short: '', category: '', label: LABELS[out.length % 5], ar: 1.5, n: 1 };   // no videos published yet
       out.push({ ch, word: r, item }); last = item.label;
     });
   });
@@ -32,8 +32,7 @@ export function hero({ play }) {
   L.forEach((l, i) => {
     const el = l.el = document.createElement('button'); el.type = 'button'; el.className = 'ltr'; el.tabIndex = i ? -1 : 0;
     el.style.setProperty('--c', `var(--${l.item.label})`);
-    el.setAttribute('aria-label', l.item.pack ? 'Packaging: open the 3D bucket' : `Play ${l.item.title}`);
-    el.innerHTML = `<span class="ltr-name"><b>${esc(l.item.short)}</b><i>${esc(l.item.category)}</i></span>${l.ch === 'O' ? '<span class="o-screen"></span>' : ''}<svg aria-hidden="true"><path/></svg><span class="ltr-pane frame" aria-hidden="true">${
+    el.innerHTML = `<span class="ltr-name"><b>${esc(l.item.short)}</b><i>${esc(l.item.category)}</i></span><span class="vh">${l.item.pack ? 'See it in 3D' : 'Play the film'}</span>${l.ch === 'O' ? '<span class="o-screen"></span>' : ''}<svg aria-hidden="true"><path/></svg><span class="ltr-pane frame" aria-hidden="true">${
       l.item.pack ? '<span class="strip" style="--n:1;--ar:1.08"><img src="/packaging/ortho-track/poster.webp" alt=""></span>' : strip(l.item, { eager: true })}<span class="ltr-go">${l.item.pack ? 'See it in 3D' : 'Play'}</span></span>`;
     l.path = el.querySelector('path'); l.pane = el.querySelector('.ltr-pane'); l.screen = el.querySelector('.o-screen');
     l.open = new Tween(0, 640); l.grow = new Tween(calm() ? 1 : 0, 760); l.f = -1;
@@ -48,7 +47,7 @@ export function hero({ play }) {
     const old = rows; rows = [];
     words.forEach((word, w) => {
       const ids = L.map((l, i) => i).filter(i => L[i].word === w);
-      const cut = small && ids.length > 5 ? Math.ceil(ids.length / 2) : ids.length;
+      const cut = (small || W / H < 1.12) && ids.length > 5 ? Math.ceil(ids.length / 2) : ids.length;   // three rows on phones and upright tablets
       for (let k = 0; k < ids.length; k += cut) rows.push({ ids: ids.slice(k, k + cut), tall: old[rows.length] ? old[rows.length].tall : new Tween(1, 700) });
     });
     // resting widths: natural proportions, with the O's nudged so their screens read as 16:9 and 9:16
@@ -71,19 +70,21 @@ export function hero({ play }) {
       const grow = r.ids.map(i => Math.max(L[i].grow.v, 0));
       let panes = 0, gaps = 0;
       r.ids.forEach((id, k) => {
-        const l = L[id], full = Math.min(capH * l.item.ar, W * (small ? .5 : .42)), e = Math.max(0, l.open.v);
+        const l = L[id], full = Math.min(capH * l.item.ar, W * (small ? .47 : .42)), e = Math.max(0, l.open.v);
         l.pw = Math.min(full * e, W * .62); panes += l.pw + (e ? (small ? 6 : 10) * Math.min(e, 1) : 0); if (k) gaps += gap * Math.min(1, grow[k] * 4);
       });
       const weights = r.w.map((v, k) => v * grow[k]), total = weights.reduce((a, v) => a + v, 0) || 1, avail = Math.max(40, W - gaps - panes); let x = 0;
+      // when a row is squeezed past what the letters can take, all of them shrink together and stay on one baseline
+      let fit = capH; r.ids.forEach((id, k) => { const lw = avail * weights[k] / total; if (grow[k] > .6) fit = Math.min(fit, (lw - 2 * side(lw)) / slimmest(L[id].ch === 'O' ? 'o' : L[id].ch)); }); fit = Math.max(fit, capH * .3);
       r.ids.forEach((id, k) => {
         const l = L[id], lw = avail * weights[k] / total, e = Math.max(0, l.open.v), w = lw + l.pw + (e ? (small ? 6 : 10) * Math.min(e, 1) : 0);
         if (k) x += gap * Math.min(1, grow[k] * 4);
-        const s = side(lw), g = lw > 3 ? letter(l.ch === 'O' ? 'o' : l.ch, Math.max(2, lw - 2 * s), capH) : { d: '' };
+        const s = side(lw), g = lw > 3 ? letter(l.ch === 'O' ? 'o' : l.ch, Math.max(2, lw - 2 * s), fit) : { d: '' }, ty = t + capH - fit;
         l.el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`; l.el.style.width = Math.max(0, w).toFixed(2) + 'px'; l.el.style.height = h.toFixed(2) + 'px';
-        l.path.setAttribute('d', g.d); l.path.setAttribute('transform', `translate(${s.toFixed(2)},${t})`);
+        l.path.setAttribute('d', g.d); l.path.setAttribute('transform', `translate(${s.toFixed(2)},${ty.toFixed(2)})`);
         l.pane.style.cssText = `width:${l.pw.toFixed(2)}px;height:${capH.toFixed(2)}px;top:${t}px;visibility:${l.pw > 1 ? 'visible' : 'hidden'}`;
-        if (l.screen && g.k) l.screen.style.cssText = `left:${(s + g.k[0] - 1).toFixed(1)}px;top:${(t + g.k[1] - 1).toFixed(1)}px;width:${(g.k[2] - g.k[0] + 2).toFixed(1)}px;height:${(g.k[3] - g.k[1] + 2).toFixed(1)}px`;
-        l.el.classList.toggle('thin', lw < 58); l.x = x; l.w = w; l.lw = lw; x += w;
+        if (l.screen && g.k) l.screen.style.cssText = `left:${(s + g.k[0] - 1).toFixed(1)}px;top:${(ty + g.k[1] - 1).toFixed(1)}px;width:${(g.k[2] - g.k[0] + 2).toFixed(1)}px;height:${(g.k[3] - g.k[1] + 2).toFixed(1)}px`;
+        l.el.classList.toggle('thin', lw < 96); l.x = x; l.w = w; l.lw = lw; x += w;
       });
       r.y = y; r.h = h; y += h + gap;
     });
@@ -98,6 +99,7 @@ export function hero({ play }) {
 
   /* ---- opening clips ---- */
   function open(i, x) {
+    if (i >= 0 && L[i].item.blank) i = -1;
     if (i !== active) {
       if (active >= 0) { L[active].open.to(0, 560); L[active].el.classList.remove('on'); }
       active = i;
@@ -129,7 +131,7 @@ export function hero({ play }) {
       if (!on || paused || !seen || document.hidden || performance.now() < held) return;
       const l = L[active];
       if (l && cuts < Math.max(3, l.item.n || 1)) { cuts++; frameOf(l, cuts % (l.item.n || 1)); return; }
-      cuts = 0; const i = order[k++ % order.length]; open(i); headX.to(lerp(rows.find(r => r.ids.includes(i)).rest[rows.find(r => r.ids.includes(i)).ids.indexOf(i)][0], rows.find(r => r.ids.includes(i)).rest[rows.find(r => r.ids.includes(i)).ids.indexOf(i)][1], .5), 640); frameOf(L[i], 0); wake();
+      cuts = 0; const i = order[k++ % order.length], r = rows.find(r => r.ids.includes(i)), b = r.rest[r.ids.indexOf(i)]; open(i); headX.to((b[0] + b[1]) / 2, 640); frameOf(L[i], 0); wake();
     };
     setInterval(beat, 520);
     near(root, v => { seen = v; });
@@ -150,7 +152,7 @@ export function hero({ play }) {
   }
 
   /* ---- input ---- */
-  const go = i => { const l = L[i]; if (l.item.pack) emit('goto', 'packaging'); else play(l.item, l.pane, D.videos); };
+  const go = i => { const l = L[i]; if (l.item.pack) emit('goto', 'packaging'); else if (!l.item.blank) play(l.item, l.pane, D.videos); };
   root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) scrub(e); });
   root.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { root._was = active; scrub(e); } });
   root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { auto.hold(1600); } });

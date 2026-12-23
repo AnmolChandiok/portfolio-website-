@@ -6,30 +6,69 @@ import { session } from './timeline.js';
 import { snip } from './sound.js';
 
 /* what counts as one thing: whole components first, then loose text and pictures */
-const PARTS = '.ltr, .clip, .word, .tab, .btn, .track>span, .jr-clip, .jr-text, .jr-pics>*, .way, .site-card, .deva, .about-pic, figure, .mon, .beats, .graph, .spacing, .lab, #yours-card, .logo, .presets button';
-const LOOSE = 'h1, h2, h3, p, li, dt, dd, label, img, a, span';
+const PARTS = '.ltr, .clip, .stage, .word, .tab, .btn, .track>span, .jr-clip, .jr-text, .jr-pics>*, .way, .site-card, .deva, .about-pic, figure, .mon, .beats, .graph, .spacing, .lab, #yours-card, .logo, .presets button';
+const TEXT = 'h1, h2, h3, p, li, dt, dd, label, figcaption, a', LOOSE = 'img, span';
+const VARS = ['--c', '--text', '--ground', '--panel', '--tone', '--dim', '--hair', '--ar', '--f', '--x', '--cx', '--at', '--off'];
+const BLADE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="2.5" y="6.8" width="19" height="10.4" rx="1.6" fill="#fff" stroke="#121214" stroke-width="1.7"/><path d="M7 12h10" stroke="#121214" stroke-width="1.7"/><circle cx="7" cy="12" r="1.7" fill="#121214"/><circle cx="17" cy="12" r="1.7" fill="#121214"/></g></svg>';
+
 const cutUp = new Map();   // element -> { cuts, shards, timer }
 let on = false, blade = null;
 
+const canvases = el => $$('canvas', el).concat(el.matches('canvas') ? [el] : []);
+
+/* one sliver of the thing: a full copy that only shows the part between two cuts */
+function sliver(el, look, box, from, to) {
+  /* ids stay on the copy so its styles still match; the original comes first in the page, so lookups keep finding that one */
+  const c = el.cloneNode(true), s = look.css;
+  c.classList.add('shard'); c.classList.remove('was-cut'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  look.vars.forEach(([k, v]) => { if (v) c.style.setProperty(k, v); });
+  Object.assign(c.style, {
+    left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px', maxWidth: 'none', minWidth: '0',
+    color: s.color, backgroundColor: s.backgroundColor, fontFamily: s.fontFamily, fontSize: s.fontSize, fontWeight: s.fontWeight, fontStretch: s.fontStretch, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, textAlign: s.textAlign, boxShadow: s.boxShadow,
+    clipPath: `inset(-12% ${(100 - to * 100).toFixed(3)}% -12% ${(from * 100).toFixed(3)}%)`
+  });
+  $$('*', c).slice(0, look.inner.length).forEach((d, k) => {
+    if (!d.style) return; const [ink, fill] = look.inner[k];
+    d.style.color = ink; if (fill !== 'rgba(0, 0, 0, 0)') d.style.backgroundColor = fill;
+  });
+  canvases(c).forEach((t, k) => {   // canvases do not copy their pixels
+    try { t.width = look.pics[k].width; t.height = look.pics[k].height; t.getContext('2d').drawImage(look.pics[k], 0, 0); t.style.opacity = 1; } catch (e) {}
+  });
+  return c;
+}
+
 function slice(el, atX) {
   const r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 6) return;
-  const g = cutUp.get(el) || { cuts: [], shards: [] }; g.cuts.push(clamp(atX, .02, .98)); g.cuts.sort((a, b) => a - b);
-  const W = r.width, H = r.height, X = r.left + scrollX, Y = r.top + scrollY, edges = [0, ...g.cuts, 1], n = edges.length - 1, spread = Math.min(26, 9 + W * .012), was = g.shards.map(s => s._to || '');
-  g.shards.forEach(s => s.remove()); g.shards = [];
+  const g = cutUp.get(el) || { cuts: [], shards: [] };
+  g.cuts.push(clamp(atX, .02, .98)); g.cuts.sort((a, b) => a - b);
+
+  const box = { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }, edges = [0, ...g.cuts, 1], n = edges.length - 1;
+  const css = getComputedStyle(el), look = {
+    css, vars: VARS.map(v => [v, css.getPropertyValue(v)]),
+    inner: $$('*', el).slice(0, 90).map(x => { const k = getComputedStyle(x); return [k.color, k.backgroundColor]; }),
+    pics: canvases(el).map(f => f.id === 'stage-3d' && session.view ? session.view() : f)
+  };
+  const spread = Math.min(26, 9 + box.w * .012), tilt = (box.w > 700 ? .25 : 1.1) * (box.h > 260 ? .5 : 1), before = g.shards.map(s => s._to);
+  const old = g.shards; g.shards = [];
   for (let i = 0; i < n; i++) {
-    const c = el.cloneNode(true); c.classList.add('shard'); c.classList.remove('was-cut'); c.removeAttribute('id'); $$('[id]', c).forEach(x => x.removeAttribute('id')); c.setAttribute('aria-hidden', 'true'); c.inert = true;
-    // canvases do not copy their pixels
-    const from = el.matches('canvas') ? [el] : $$('canvas', el), to = c.matches('canvas') ? [c] : $$('canvas', c); from.forEach((f, k) => { try { to[k].getContext('2d').drawImage(f, 0, 0); } catch (e) {} });
-    const cs = getComputedStyle(el); Object.assign(c.style, { left: X + 'px', top: Y + 'px', width: W + 'px', height: H + 'px', maxWidth: 'none', color: cs.color, font: cs.font, fontStretch: cs.fontStretch, letterSpacing: cs.letterSpacing, textAlign: cs.textAlign, clipPath: `inset(-12% ${(100 - edges[i + 1] * 100).toFixed(3)}% -12% ${(edges[i] * 100).toFixed(3)}%)`, transform: was[Math.min(i, was.length - 1)] || 'none' });
-    $$('*', el).slice(0, 60).forEach((src, k) => { const dst = $$('*', c)[k]; if (dst && dst.style) { const s = getComputedStyle(src); if (/^(rgb|color)/.test(s.color)) dst.style.color = s.color; if (s.fill && s.fill !== 'none' && dst.tagName !== 'path') dst.style.fill = s.fill; } });
-    const off = (i - (n - 1) / 2) * spread, up = ((i % 2) ? 1 : -1) * Math.min(9, H * .05), rot = (i - (n - 1) / 2) * (W > 700 ? .25 : 1.1) * (H > 260 ? .5 : 1);
-    c._to = `translate(${off.toFixed(1)}px,${up.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`; document.body.appendChild(c); g.shards.push(c); void c.offsetWidth; c.style.transform = c._to;
+    const c = sliver(el, look, box, edges[i], edges[i + 1]), m = i - (n - 1) / 2;
+    c._to = `translate(${(m * spread).toFixed(1)}px,${((i % 2 ? 1 : -1) * Math.min(9, box.h * .05)).toFixed(1)}px) rotate(${(m * tilt).toFixed(2)}deg)`;
+    c.style.transform = before[Math.min(i, before.length - 1)] || 'none';
+    document.body.appendChild(c); g.shards.push(c); void c.offsetWidth; c.style.transform = c._to;
   }
-  el.classList.add('was-cut'); cutUp.set(el, g); clearTimeout(g.timer); g.timer = setTimeout(() => heal(el), 7000);
-  const s = document.createElement('div'); s.className = 'slash'; Object.assign(s.style, { left: X + W * atX + 'px', top: Y - 24 + 'px', height: H + 48 + 'px' }); document.body.appendChild(s); setTimeout(() => s.remove(), 450);
+  old.forEach(s => s.remove());
+  el.classList.add('was-cut'); cutUp.set(el, g);
+  clearTimeout(g.timer); g.timer = setTimeout(() => heal(el), 7000);
+
+  const flash = document.createElement('div'); flash.className = 'slash';
+  Object.assign(flash.style, { left: box.x + box.w * atX + 'px', top: box.y - 24 + 'px', height: box.h + 48 + 'px' });
+  document.body.appendChild(flash); setTimeout(() => flash.remove(), 450);
 }
+
+/* the pieces slide back together and the original takes over again */
 function heal(el) {
-  const g = cutUp.get(el); if (!g) return; clearTimeout(g.timer); cutUp.delete(el); g.shards.forEach(s => { s.style.transform = 'none'; });
+  const g = cutUp.get(el); if (!g) return;
+  clearTimeout(g.timer); cutUp.delete(el); g.shards.forEach(s => { s.style.transform = 'none'; });
   setTimeout(() => { g.shards.forEach(s => s.remove()); if (!cutUp.has(el)) el.classList.remove('was-cut'); }, calm() ? 0 : 480);
 }
 const healAll = () => [...cutUp.keys()].forEach(heal);
@@ -37,30 +76,40 @@ const healAll = () => [...cutUp.keys()].forEach(heal);
 function find(x, y) {
   // an already cut thing is hidden, so look for its box first
   for (const [el] of cutUp) { const r = el.getBoundingClientRect(); if (x > r.left && x < r.right && y > r.top && y < r.bottom) return el; }
-  const hit = document.elementFromPoint(x, y); if (!hit) return null; const t = hit.closest(PARTS) || hit.closest(LOOSE); return t && !t.closest('.tl, .shard, .blade, dialog') ? t : null;
+  const hit = document.elementFromPoint(x, y); if (!hit) return null;
+  const t = hit.closest(PARTS) || hit.closest(TEXT) || hit.closest(LOOSE); return t && !t.closest('.tl, .shard, .blade, dialog') ? t : null;
 }
+
 function use(v) {
-  on = v; document.documentElement.classList.toggle('razor', v); $('tl-razor').setAttribute('aria-pressed', v); $('nudge').hidden = true; store.set('razor', 1);
+  on = v; document.documentElement.classList.toggle('razor', v);
+  $('tl-razor').setAttribute('aria-pressed', v); $('nudge').hidden = true; store.set('razor', 1);
   if (v) toast(touchy ? 'Tap anything to cut it. Tap the razor again to stop.' : 'Click anything to cut it. V puts the razor away, Ctrl+Z undoes.');
 }
 
 export default function razor() {
-  blade = document.createElement('div'); blade.className = 'blade'; blade.innerHTML = '<i></i><svg viewBox="0 0 24 24" fill="#fff" stroke="#121214" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.4 14.4 3.2l3.7 6.8L6.7 16.2z"/><path d="M11 13.9l3 8" stroke-linecap="round" fill="none"/></svg>'; if (!touchy) document.body.appendChild(blade);
+  blade = document.createElement('div'); blade.className = 'blade'; blade.innerHTML = '<i></i>' + BLADE;
+  if (!touchy) document.body.appendChild(blade);
   $('tl-razor').addEventListener('click', () => use(!on));
   addEventListener('pointermove', e => { if (on && !touchy) blade.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }, { passive: true });
 
   /* while the razor is out, a press cuts and does nothing else */
-  const block = e => { if (on && !e.target.closest('.tl, dialog')) { e.preventDefault(); e.stopPropagation(); } };
+  const mine = e => on && !e.target.closest('.tl, dialog');
+  const block = e => { if (mine(e)) { e.preventDefault(); e.stopPropagation(); } };
   ['mousedown', 'mouseup', 'dblclick'].forEach(n => document.addEventListener(n, block, true));
-  let down = null; document.addEventListener('pointerdown', e => { if (!on || e.target.closest('.tl, dialog')) return; down = [e.clientX, e.clientY]; if (e.pointerType === 'mouse') e.stopPropagation(); }, true);
+  let down = null;
+  document.addEventListener('pointerdown', e => { if (!mine(e)) return; down = [e.clientX, e.clientY]; if (e.pointerType === 'mouse') e.stopPropagation(); }, true);
   document.addEventListener('click', e => {
-    if (!on || e.target.closest('.tl, dialog')) return; e.preventDefault(); e.stopPropagation(); if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 14) return;
-    const el = find(e.clientX, e.clientY); if (!el) return; const r = el.getBoundingClientRect(); slice(el, (e.clientX - r.left) / r.width); snip();
+    if (!mine(e)) return; block(e);
+    if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 14) return;
+    const el = find(e.clientX, e.clientY); if (!el) return;
+    const r = el.getBoundingClientRect(); slice(el, (e.clientX - r.left) / r.width); snip();
     session.cuts++; const n = $('tl-count'); n.hidden = false; n.textContent = session.cuts;
   }, true);
+
   addEventListener('keydown', e => {
     if (typing(e) || $('player').open) return; const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && k === 'z') { if (cutUp.size) { e.preventDefault(); healAll(); } return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { if (cutUp.size) { e.preventDefault(); healAll(); } return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (k === 'c') use(true); else if ((k === 'v' || k === 'escape') && on) { use(false); healAll(); }
   });
   addEventListener('resize', healAll);
@@ -68,5 +117,10 @@ export default function razor() {
   /* tell people about it once, after they have had a look around */
   $('nudge-x').addEventListener('click', () => { $('nudge').hidden = true; store.set('razor', 1); });
   $('nudge-go').addEventListener('click', () => use(true));
-  if (!store.get('razor')) { let shown = false; addEventListener('scroll', () => { if (!shown && !on && scrollY > innerHeight * 1.15) { shown = true; $('nudge').hidden = false; setTimeout(() => { $('nudge').hidden = true; }, 9000); } }, { passive: true }); }
+  if (store.get('razor')) return;
+  let shown = false;
+  addEventListener('scroll', () => {
+    if (shown || on || scrollY < innerHeight * 1.15) return;
+    shown = true; $('nudge').hidden = false; setTimeout(() => { $('nudge').hidden = true; }, 9000);
+  }, { passive: true });
 }

@@ -46,14 +46,14 @@ function poster() {
   const cv = $('yours-card'), c = cv.getContext('2d'), W = cv.width, H = cv.height, P = 54, v = visits().filter(x => x.ms > 400), total = v.reduce((a, x) => a + x.ms, 0) / 1000;
   c.fillStyle = '#F1F1F2'; c.fillRect(0, 0, W, H); c.fillStyle = '#121214'; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
   c.font = '600 32px "Libre Franklin", sans-serif'; c.fillText('Cut by', P, 88);
-  const name = nameOf(), rows = name.length > 6 ? [name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))] : [name], g = 9, box = 560, rh = (box - g * (rows.length - 1)) / rows.length;
+  const name = nameOf(), rows = name.length > 4 ? [name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))] : [name], g = 9, box = 560, rh = (box - g * (rows.length - 1)) / rows.length;
   rows.forEach((r, i) => drawWord(c, r, P, 116 + i * (rh + g), W - 2 * P, rh, { gap: g, blocks: [0, 1, 2, 3, 4].map(k => HEX[TINTS[(k * 2 + i * 3) % 5]]), radius: 12, inset: 22 }));
 
   /* their timeline: each section as long as they stayed in it, on as many tracks as it needs */
   const y0 = 752, th = 74; c.fillStyle = '#121214'; c.font = '600 32px "Libre Franklin", sans-serif'; c.fillText('Time spent in each part of the page', P, y0 - 20);
   const three = [0, 1, 2], per = total / 3 || 1; let used = 0, row = 0, x = P; const wide = W - 2 * P, scale = wide / per;
   v.forEach(s => { let left = s.ms / 1000; while (left > .01 && row < 3) { const room = per - used, take = Math.min(left, room), w = take * scale; const cs = s.colors.map(k => k === 'text' ? '#121214' : HEX[k] || HEX.sand); cs.forEach((col, i) => { c.fillStyle = col; const cw = w / cs.length; c.beginPath(); c.roundRect ? c.roundRect(x + i * cw, y0 + row * (th + 8), Math.max(1, cw - 3), th, 7) : c.rect(x + i * cw, y0 + row * (th + 8), Math.max(1, cw - 3), th); c.fill(); });
-    if (w > 96) { c.save(); c.beginPath(); c.rect(x, y0 + row * (th + 8), w - 8, th); c.clip(); c.font = '700 26px "Science Gothic", sans-serif'; const tw = c.measureText(s.name).width; if (cs.length > 1) { c.fillStyle = '#fff'; c.fillRect(x + 10, y0 + row * (th + 8) + 20, tw + 16, 36); } c.fillStyle = s.colors[0] === 'text' ? '#fff' : '#121214'; c.fillText(s.name, x + 18, y0 + row * (th + 8) + 47); c.restore(); }
+    c.font = '700 26px "Science Gothic", sans-serif'; const tw = c.measureText(s.name).width; if (w > tw + 40) { c.save(); if (cs.length > 1) { c.fillStyle = '#fff'; c.fillRect(x + 10, y0 + row * (th + 8) + 20, tw + 16, 36); } c.fillStyle = s.colors[0] === 'text' ? '#fff' : '#121214'; c.fillText(s.name, x + 18, y0 + row * (th + 8) + 47); c.restore(); }
     x += w; used += take; left -= take; if (used >= per - .01) { row++; used = 0; x = P; } } });
 
   /* the numbers */

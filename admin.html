@@ -943,7 +943,7 @@
 
       '<div class="f"><label>Poster override</label>' +
         '<input data-k="poster" class="mono" value="' + esc(v.poster) + '" placeholder="leave empty to use the YouTube thumbnail">' +
-        '<div class="hint">Worth setting for vertical pieces — YouTube only ever gives you a 16:9 thumbnail, so a Short ends up letterboxed.</div></div>' +
+        '<div class="hint">Optional. The site already shows several real frames from each YouTube video, vertical ones included. Set this to use one picture of your own instead.</div></div>' +
 
       '<div class="f"><label>Also on Instagram (optional)</label>' +
         '<input data-k="instagramUrl" class="mono" value="' + esc(v.instagramUrl || '') + '" placeholder="https://instagram.com/reel/...">' +
@@ -951,12 +951,13 @@
 
       '<div class="f"><label>Project file (optional)</label>' +
         '<input data-k="projectFile" class="mono" value="' + esc(v.projectFile || '') + '" placeholder="https://drive.google.com/...">' +
-        '<div class="hint">A Google Drive link to the raw project — brief, footage, source files. Adds a small badge on the thumbnail and a download link next to the player. Set the Drive link to "Anyone with the link can view" or it’ll be blocked for visitors.</div></div>' +
+        '<div class="hint">A Google Drive link to the raw project — brief, footage, source files. Adds a link in the player. Set the Drive link to "Anyone with the link can view" or it’ll be blocked for visitors.</div></div>' +
 
       '<div class="switches">' +
         '<label class="sw"><input type="checkbox" data-k="featured"' + (v.featured ? ' checked' : '') + '> Featured</label>' +
         '<label class="sw"><input type="checkbox" data-k="hidden"' + (v.hidden ? ' checked' : '') + '> Hide from site</label>' +
       '</div>' +
+      '<div class="f"><div class="hint">Featured videos get the first letters of your name on the opening screen.</div></div>' +
 
       '<div style="display:flex;gap:10px;padding-top:18px;border-top:1px solid var(--line)">' +
         '<a class="btn ghost sm" href="https://www.youtube.com/watch?v=' + esc(v.id) + '" target="_blank" rel="noopener">Open on YouTube ↗</a>' +
@@ -967,9 +968,9 @@
     '</div>';
 
     var hints = {
-      none:    'The thumbnail nudges in on hover. Lightest option, works everywhere.',
-      clip:    'A short silent loop plays on hover, or when the card scrolls into view on a phone. This is the one that looks expensive.',
-      youtube: 'The YouTube player runs muted behind the card. No files to make, but it is heavier and only starts once YouTube responds.'
+      none:    'Moving the mouse across the video flips through real frames from it. On a phone, scrolling does the same.',
+      clip:    'Your silent clip plays on hover instead of the still frames. This is the one that looks expensive.',
+      youtube: 'Moving the mouse across the video flips through real frames from YouTube. No files to make.'
     };
     var h = $('#pvHint');
     if (h) h.textContent = hints[v.previewMode] || hints.none;
@@ -1672,19 +1673,17 @@
   // scrolling down the page. Each entry maps to a key in content.json, and
   // index.html reads exactly these keys — nothing here is decorative.
   var CONTENT_FIELDS = [
-    { group: 'Header', key: 'nav.brand', label: 'Your name, top left' },
+    { group: 'Header', key: 'nav.brand', label: 'Your name',
+      hint: 'Top left, and the big letters of the opening screen. Each letter shows one of your videos.' },
     { group: 'Header', key: 'nav.cta', label: 'Button, top right' },
 
-    { group: 'Hero', key: 'hero.intro', label: 'Intro paragraph above your name', big: true,
-      hint: 'The short pitch in the top-left corner. Two or three lines reads best.' },
+    { group: 'Opening screen', key: 'hero.intro', label: 'Intro paragraph under your name', big: true,
+      hint: 'The short pitch under the big letters. Two or three lines reads best.' },
 
-    { group: 'Work', key: 'work.note', label: 'Note beside the "Work" heading', big: true },
+    { group: 'Work', key: 'work.note', label: 'Note under the "Work" heading', big: true },
 
-    { group: 'Clients', key: 'clients.list', label: 'Client names', big: true,
-      hint: 'Comma-separated. These scroll across the strip under the hero.' },
-
-    { group: 'How I work', key: 'vision.lines', label: 'Scrolling lines', big: true, rows: 5,
-      hint: 'One line per row. Each gets its own animated tile as you scroll — add or remove as many as you like.' },
+    { group: 'Your turn (the cutting game)', key: 'vision.lines', label: 'Title cards', big: true, rows: 5,
+      hint: 'One line per row. They flash up between the shots when a visitor cuts on the beat. Add or remove as many as you like.' },
 
     { group: 'Services', key: 'services.statement', label: 'Big statement', big: true },
     { group: 'Services', key: 'services.note', label: 'Note beside the statement', big: true },
@@ -1696,6 +1695,9 @@
     { group: 'Services', key: 'services.item3Desc', label: 'Category 3 — description', big: true },
     { group: 'Services', key: 'services.item4Name', label: 'Category 4 — name', cat: true },
     { group: 'Services', key: 'services.item4Desc', label: 'Category 4 — description', big: true },
+
+    { group: 'Clients', key: 'clients.list', label: 'Client names', big: true,
+      hint: 'Comma-separated. Shown in About and in the closing credits.' },
 
     { group: 'Contact', key: 'contact.headline', label: 'Big headline' },
     { group: 'Contact', key: 'contact.email', label: 'Email address' },

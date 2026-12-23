@@ -17,7 +17,7 @@ export default function move() {
   /* the O plays motion work */
   const films = D.videos.filter(v => /motion/i.test(v.category) && v.ar > 1), screen = word.screens.find(Boolean), list = films.length ? films : D.videos.slice(0, 3);
   screen.innerHTML = list.map(v => strip(v, { eager: true })).join(''); const st = [...screen.children]; let k = 0;
-  const cut = () => { const j = k % list.length, g = Math.floor(k / list.length) % list[j].n; st.forEach((e, q) => { e.style.visibility = q === j ? 'visible' : 'hidden'; }); st[j].style.setProperty('--f', g); k++; }; cut();
+  const cut = () => { if (!list.length) return; const j = k % list.length, g = Math.floor(k / list.length) % list[j].n; st.forEach((e, q) => { e.style.visibility = q === j ? 'visible' : 'hidden'; }); st[j].style.setProperty('--f', g); k++; }; cut();
 
   graph.innerHTML = `<svg viewBox="0 0 ${S} ${S}"><g>${[0, .25, .5, .75, 1].map(v => `<path class="grid-line" d="M${px(v)} ${py(0)}V${py(1)}M${px(0)} ${py(v)}H${px(1)}"/>`).join('')}</g>
     <path class="arm"/><path class="arm"/><path class="curve"/><circle class="dot" r="3.4"/><rect class="key" width="8" height="8"/><rect class="key" width="8" height="8"/>

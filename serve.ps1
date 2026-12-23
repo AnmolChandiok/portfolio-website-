@@ -10,7 +10,7 @@ $types = @{
   '.jpg'='image/jpeg'; '.jpeg'='image/jpeg'; '.png'='image/png'; '.gif'='image/gif'
   '.webp'='image/webp'; '.svg'='image/svg+xml'; '.ico'='image/x-icon'
   '.mp4'='video/mp4'; '.webm'='video/webm'; '.pdf'='application/pdf'
-  '.woff'='font/woff'; '.woff2'='font/woff2'
+  '.woff'='font/woff'; '.woff2'='font/woff2'; '.webmanifest'='application/manifest+json; charset=utf-8'
 }
 
 # Use the first free port from 8080 upward
