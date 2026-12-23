@@ -99,8 +99,8 @@
       <div class="cut-copy">
         <h2>Your turn. Cut on the beat.</h2>
         <p>Editing is mostly knowing when. Hit the button every time the kick lands, and I'll play your edit back with shots from my own films.</p>
-        <div class="cut-act"><button class="btn big" id="cut-btn" type="button">Start the music</button><p class="cut-tip" id="cut-tip"><span class="for-mouse">Then use the button or the <kbd>Space</kbd> bar. Sound helps.</span><span class="for-touch">Then tap the screen or the button. Sound helps.</span></p></div>
         <div class="cut-score" id="cut-score" role="status"></div>
+        <div class="cut-act"><button class="btn big" id="cut-btn" type="button">Start the music</button><button class="btn big quiet" id="cut-reel" type="button" hidden>Watch how I cut a reel</button><p class="cut-tip" id="cut-tip"><span class="for-mouse">Then use the button or the <kbd>Space</kbd> bar. Sound helps.</span><span class="for-touch">Then tap the screen or the button. Sound helps.</span></p></div>
       </div>
       <div class="cut-room">
         <div class="mon" id="cut-mon"><div class="mon-shot" id="cut-shot"></div><div class="mon-count" id="cut-count" aria-hidden="true"></div></div>
@@ -235,7 +235,7 @@
   </div>
   <div class="tl-seq" id="tl-seq"><div class="tl-head" id="tl-head"><span id="tl-flag"></span></div></div>
   <button class="icon" id="tl-sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="i-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="i-off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-  <p class="nudge" id="nudge" hidden><span>You can cut this page.</span><button type="button" id="nudge-go">Take the razor</button><button type="button" id="nudge-x">Not now</button></p>
+  <p class="nudge" id="nudge" hidden><span>You can cut this page.</span><button type="button" id="nudge-go">Try it</button><button type="button" id="nudge-x" aria-label="Not now"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></p>
 </nav>
 
 <dialog class="player" id="player" aria-labelledby="p-title">

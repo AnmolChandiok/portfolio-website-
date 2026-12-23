@@ -23,32 +23,31 @@ export function build() {
   docH = document.documentElement.scrollHeight; W = seq.clientWidth;
   const box = secs.map(s => { const r = s.getBoundingClientRect(); return { el: s, y0: r.top + scrollY, y1: r.bottom + scrollY }; });
   box.forEach((b, i) => { b.y0 = i ? box[i - 1].y1 : 0; if (i === box.length - 1) b.y1 = docH; });
-  const size = box.map(b => Math.pow(b.y1 - b.y0, .72)), gap = W < 520 ? 2 : 3, wide = widths(size, W - gap * (box.length - 1), 25); let x = 0;
+  const size = box.map(b => Math.pow(b.y1 - b.y0, .72)), gap = W < 520 ? 2 : 3, room = W - gap * (box.length - 1), made = box.map(b => old.get(b.el)?.a || clip(b.el));
+  const need = made.map(a => a.firstChild.scrollWidth + 20), roomy = need.reduce((a, v) => a + v, 0) < room * .94, wide = widths(size, room, need.map(v => roomy ? v : 25)); let x = 0;   // every name in full where there is space for all of them
   clips = box.map((b, i) => {
     const o = old.get(b.el) || { ms: 0, seen: 0 }, w = wide[i], colors = (b.el.dataset.colors || b.el.dataset.color || 'sand').split(',');
-    const c = { ...b, name: b.el.dataset.clip, x, w, colors, ms: o.ms, seen: o.seen, a: o.a }; x += w + gap; return c;
+    const c = { ...b, name: b.el.dataset.clip, x, w, colors, ms: o.ms, seen: o.seen, a: made[i] }; x += w + gap; return c;
   });
   const have = new Set(clips.map(c => c.el));
   old.forEach((c, el) => { if (!have.has(el) && c.a) c.a.remove(); });
   clips.forEach(c => {
-    if (!c.a) {
-      c.a = document.createElement('a'); c.a.className = 'tl-clip'; c.a.href = '#' + c.el.id; c.a.draggable = false;
-      c.a.innerHTML = '<span></span>'; seq.insertBefore(c.a, head);
-    }
-    c.a.firstChild.textContent = c.name; c.a.classList.toggle('striped', c.colors.length > 1); c.a.classList.toggle('ends', c.colors[0] === 'text');
     c.a.style.cssText = `left:${c.x.toFixed(1)}px;width:${c.w.toFixed(1)}px;--seen:${c.seen.toFixed(3)};background:${stripes(c.colors)}`;
-    c.a.setAttribute('aria-label', c.name);
   });
   clips.forEach(c => { c.a.classList.remove('bare'); }); clips.map(c => c.w < 34 || c.a.firstChild.scrollWidth > c.a.firstChild.clientWidth + 1).forEach((v, i) => clips[i].a.classList.toggle('bare', v));   // a whole word or nothing
   update();
 }
-/* longer sections get longer clips, but every clip stays big enough to tap */
+function clip(el) {
+  const a = document.createElement('a'), colors = (el.dataset.colors || el.dataset.color || 'sand').split(','); a.className = 'tl-clip'; a.href = '#' + el.id; a.draggable = false; a.setAttribute('aria-label', el.dataset.clip);
+  a.innerHTML = '<span></span>'; a.firstChild.textContent = el.dataset.clip; a.classList.toggle('striped', colors.length > 1); a.classList.toggle('ends', colors[0] === 'text'); return seq.insertBefore(a, head);
+}
+/* longer sections get longer clips, but no clip gets smaller than its minimum */
 function widths(size, room, min) {
   const w = new Array(size.length); let open = size.map((_, i) => i), left = room;
   for (;;) {
-    const k = left / open.reduce((a, i) => a + size[i], 0), small = open.filter(i => size[i] * k < min);
+    const k = left / open.reduce((a, i) => a + size[i], 0), small = open.filter(i => size[i] * k < min[i]);
     if (!small.length || small.length === open.length) { open.forEach(i => { w[i] = small.length ? left / open.length : size[i] * k; }); return w; }
-    small.forEach(i => { w[i] = min; left -= min; }); open = open.filter(i => !small.includes(i));
+    small.forEach(i => { w[i] = min[i]; left -= min[i]; }); open = open.filter(i => !small.includes(i));
   }
 }
 /* a section made of several kinds of work shows all of their colours, like a nested sequence */

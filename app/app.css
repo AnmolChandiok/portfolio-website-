@@ -125,7 +125,7 @@ p{text-wrap:pretty}
 .tl-seq{position:relative;flex:1;min-width:0;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 .tl-seq.scrub{cursor:grabbing}
 .tl-clip{position:absolute;top:27px;height:30px;border-radius:5px;display:flex;align-items:center;padding:0 9px;color:var(--ink);text-decoration:none;font:700 .8rem/1 var(--display);font-stretch:86%;transition:transform .3s var(--ease)}
-.tl-clip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:inherit}
+.tl-clip span{overflow:hidden;white-space:nowrap;background:inherit}
 .tl-clip.bare span{opacity:0}
 .tl-clip.striped span{padding:.36em .5em;margin-left:-5px;border-radius:4px;background:var(--panel);color:var(--text)}
 .tl-clip.ends{color:var(--ground)}
@@ -139,10 +139,11 @@ p{text-wrap:pretty}
 .tl .icon[aria-pressed="true"]{background:var(--text);color:var(--ground)}
 .tl .icon[aria-pressed="false"] .i-on,.tl .icon[aria-pressed="true"] .i-off{display:none}
 .tl-count{position:absolute;right:-1px;top:-1px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--mint);color:var(--ink);font:700 .68rem/18px var(--display);text-align:center}
-.nudge{position:absolute;left:var(--pad);bottom:calc(100% + 12px);display:flex;align-items:center;gap:6px 10px;padding:9px 6px 9px 16px;border-radius:9px;background:var(--text);color:var(--ground);box-shadow:0 0 0 2px var(--panel);font-weight:600;font-size:.95rem;animation:rise .5s var(--ease)}
+.nudge{position:absolute;left:var(--pad);bottom:calc(100% + 12px);display:flex;align-items:center;gap:6px 10px;padding:8px 6px 8px 16px;border-radius:9px;background:var(--text);color:var(--ground);white-space:nowrap;box-shadow:0 0 0 2px var(--panel);font-weight:600;font-size:.95rem;animation:rise .5s var(--ease)}
 .nudge::after{content:"";position:absolute;left:62px;top:100%;border:8px solid transparent;border-top-color:var(--text)}
-.nudge button{min-height:44px;padding:0 12px;font-size:.92rem;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
-.nudge #nudge-go{border-radius:var(--r);background:var(--ground);color:var(--text);text-decoration:none;font:700 .9rem/1 var(--display);font-stretch:90%}
+.nudge button{min-width:44px;min-height:44px;display:grid;place-items:center}
+.nudge svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.nudge #nudge-go{margin-left:6px;padding:0 18px;border-radius:var(--r);background:var(--ground);color:var(--text);font:700 .9rem/1 var(--display);font-stretch:90%}
 @keyframes rise{from{transform:translateY(16px);opacity:0}}
 
 /* ---------------------------- work */
@@ -188,10 +189,11 @@ kbd{display:inline-block;padding:.1em .5em;border-radius:4px;background:var(--in
 #cut-btn.live{background:#fff;color:var(--ink);min-height:112px;font-size:2rem;transition:none}
 #cut-btn.live:hover{transform:none}
 #cut-btn.live.hit{background:var(--ink);color:#fff}
-.cut-score{margin-top:18px;font-size:1.02rem}
+.cut-score{font-size:1.02rem}
+.cut-score:not(:empty){margin-top:18px}
+.cut.scored .cut-copy>h2,.cut.scored .cut-copy>p{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .cut-score strong{display:block;font:900 clamp(2.4rem,4.6vw,4.2rem)/1 var(--display);font-stretch:112%;letter-spacing:-.02em}
 .cut-score p{margin-top:8px}
-.cut-score .act{margin-top:16px}
 .mon{position:relative;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--ink);container-type:size;touch-action:manipulation;cursor:pointer}
 .mon-shot{position:absolute;inset:0;display:grid;place-items:center}
 .mon-shot .frame{height:100%;aspect-ratio:var(--ar);max-width:100%}
@@ -309,7 +311,7 @@ figcaption{font-size:.92rem}
 .jr-years span:first-child{border:0}
 .jr-tracks{position:relative}
 .jr-clip{position:absolute;display:flex;align-items:center;padding:0 11px;border-radius:6px;background:var(--c);background:color-mix(in srgb,var(--c) 42%,var(--tone));color:var(--text);font:700 .92rem/1.05 var(--display);font-stretch:84%;white-space:nowrap;overflow:hidden;text-align:left;transition:background .3s,color .3s}
-.jr-clip span{overflow:hidden;text-overflow:ellipsis}
+.jr-clip span{overflow:hidden}
 .jr-clip.bare span{display:none}
 .jr-clip.on{background:var(--c);color:var(--ink)}
 .jr-head{position:absolute;z-index:3;top:0;bottom:0;left:-1.5px;width:3px;background:var(--head);pointer-events:none}
@@ -435,13 +437,13 @@ html.razor .blade{display:block}
   .tl .icon{width:42px}
   .tl-clip{top:26px;height:24px;border-radius:4px}
   .tl-clip::before,.tl-clip::after{top:-6px}
-  .nudge{left:10px;right:10px;justify-content:space-between}
+  .nudge{left:10px}
   .nudge::after{left:14px}
   .bar{align-items:start}
   .tabs{margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);overflow-x:auto;scrollbar-width:none;max-width:100vw}
   .tabs::-webkit-scrollbar{display:none}
   .clip-name{height:24px;padding:0 7px;font-size:.78rem}
-  #cut-btn{width:100%}
+  #cut-btn,#cut-reel{width:100%}
   .cut-tip{flex-basis:100%}
   .stage{height:min(124vw,600px)}
   #wrap-word{height:39vw}
@@ -461,6 +463,25 @@ html.razor .blade{display:block}
   .lane{height:56px}
   .p-next{left:0;right:0;width:auto}
 }
+/* laptops, and anything else lying down: a whole game on one screen. Word and words on the left, the thing you play with on the right */
+@media (min-width:701px) and (orientation:landscape){
+  :root{--view:calc(100svh - var(--tl) - env(safe-area-inset-bottom,0px) - 16px)}
+  .cut,.move{display:grid;column-gap:clamp(20px,3vw,48px)}
+  .cut{grid-template-columns:minmax(0,1fr) max(300px,min(57%,calc((var(--view) - 166px)*16/9)));grid-template-rows:minmax(clamp(76px,18vh,200px),1fr) auto}
+  .move{grid-template-columns:minmax(0,1fr) max(240px,min(37%,calc(var(--view) - 2*clamp(18px,2.2vw,34px))));grid-template-rows:minmax(clamp(76px,15vh,200px),1fr) auto auto}
+  .cut-in,.move-in{display:contents}
+  .cut-word,#move-word{height:auto;grid-area:1/1}
+  .cut-copy{grid-area:2/1;margin-top:clamp(16px,2vw,30px)}
+  .cut-room{grid-area:1/2/3/3}
+  .spacing{grid-area:2/1;margin-top:clamp(8px,1vw,14px)}
+  .move-copy{display:block;grid-area:3/1;margin-top:clamp(16px,1.8vw,26px)}
+  .move-copy>p{margin-top:10px}
+  .move-copy h2{font-size:clamp(1.7rem,3vw,3.4rem)}
+  .move-in .graph{grid-area:1/2/4/3;max-width:none;align-self:center}
+  .presets{margin:16px 0 14px}
+}
 @media (max-height:640px) and (min-width:701px){:root{--tl:60px;--bar:52px}.tl-clip{top:25px;height:26px}}
-@media (max-height:500px) and (min-width:701px){.name{min-height:calc(100svh - var(--bar) - var(--tl) - env(safe-area-inset-bottom,0px) - 14px)}}   /* a phone held sideways: the whole name fits above the timeline */
+@media (max-height:500px) and (min-width:701px){.name{min-height:calc(100svh - var(--bar) - var(--tl) - env(safe-area-inset-bottom,0px) - 14px)}
+  .cut-copy h2,.move-copy h2{font-size:1.4rem}.cut-copy,.move-copy{margin-top:12px}.cut-copy>p,.move-copy>p{margin-top:6px;font-size:1rem;line-height:1.4}.cut-act{margin-top:12px}#cut-btn{min-height:52px}
+  .spacing{height:44px;margin-top:7px}.presets{margin:10px 0 8px;gap:4px}.presets button{padding:0 .7em}}   /* a phone held sideways: the whole name fits above the timeline, and so do the games */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
