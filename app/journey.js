@@ -30,7 +30,9 @@ export function journey({ play }) {
   root.innerHTML = `<div class="jr-map"><div class="jr-years">${years.map(y => `<span style="left:${pct(y * 12).toFixed(2)}%">${y}</span>`).join('')}</div>
     <div class="jr-tracks">${J.map((s, i) => `<button type="button" class="jr-clip" data-i="${i}" aria-label="${esc(s.company)}, ${esc(s.when)}" style="--c:var(--${s.label});left:${pct(s.a).toFixed(2)}%;width:calc(${(pct(s.b) - pct(s.a)).toFixed(2)}% - 3px);top:calc(${s.row}*(var(--th) + 4px));height:var(--th)"><span>${esc(s.company)}</span></button>`).join('')}</div><div class="jr-head"></div></div><div class="jr-stop"></div>`;
   const map = root.querySelector('.jr-map'), tracks = root.querySelector('.jr-tracks'), head = root.querySelector('.jr-head'), stop = root.querySelector('.jr-stop'), clips = $$('.jr-clip', root);
-  const size = () => { const th = innerWidth < 700 ? 38 : 46; map.style.setProperty('--th', th + 'px'); tracks.style.height = rows * (th + 4) + 6 + 'px'; clips.forEach(c => c.classList.toggle('bare', c.offsetWidth < 62)); }; size(); addEventListener('resize', size);
+  /* a clip carries the whole name, or as much of it as makes sense, or nothing */
+  const named = (c, i) => { const t = c.firstChild, n = J[i].company; c.classList.remove('bare'); c.classList.toggle('bare', ![n, n.split(' · ')[0], n.includes(' · ') ? n : n.split(' ')[0]].some(v => { t.textContent = v; return t.scrollWidth <= t.clientWidth; })); };
+  const size = () => { const th = innerWidth < 700 ? 38 : 46; map.style.setProperty('--th', th + 'px'); tracks.style.height = rows * (th + 4) + 6 + 'px'; clips.forEach(named); }; size(); addEventListener('resize', size);
 
   const words = s => {
     const line = s.films.length || s.pics.length ? [s.kind, s.when, (s.tags || []).join(', ')] : [];
@@ -70,6 +72,6 @@ export function journey({ play }) {
   stop.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { const v = D.videos[+b.dataset.v]; play(v, b.querySelector('.frame'), J[now].films); } });
 
   /* the first time it is seen, it plays through to today */
-  x.set(calm() ? 100 : 0); paint(); pick(calm() ? J.length - 1 : 0); level(); addEventListener('resize', level); if (document.fonts && document.fonts.ready) document.fonts.ready.then(level);
+  x.set(calm() ? 100 : 0); paint(); pick(calm() ? J.length - 1 : 0); level(); addEventListener('resize', level); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { size(); level(); });
   if (!calm()) once(map, () => { auto = true; x.to(99.6, 3200); wake(); }, '-25% 0px');
 }

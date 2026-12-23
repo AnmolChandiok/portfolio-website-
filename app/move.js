@@ -12,7 +12,7 @@ const px = x => M + x * B, py = y => S - M - y * B;
 
 export default function move() {
   const graph = $('graph'), spacing = $('spacing'), word = new Word($('move-word'), 'Move', { screens: true });
-  let c = PRESETS[3][1].slice(), f = bezier(...c), used = false;
+  let c = PRESETS[3][1].slice(), f = bezier(...c), used = false, raf = 0;
 
   /* the O plays motion work */
   const films = D.videos.filter(v => /motion/i.test(v.category) && v.ar > 1), screen = word.screens.find(Boolean), list = films.length ? films : D.videos.slice(0, 3);
@@ -35,6 +35,7 @@ export default function move() {
     [[x1, y1], [x2, y2]].forEach(([x, y], i) => { knobs[i].setAttribute('cx', px(x)); knobs[i].setAttribute('cy', py(y)); knobs[i].setAttribute('aria-valuetext', `${x.toFixed(2)}, ${y.toFixed(2)}`); knobs[i].setAttribute('aria-valuenow', Math.round(x * 100)); });
     dots.forEach((d, i) => { d.style.left = where(f(i / (FRAMES - 1))) + '%'; });
     $$('button', $('presets')).forEach((b, i) => b.setAttribute('aria-pressed', PRESETS[i][1].every((v, j) => Math.abs(v - c[j]) < .005)));
+    if (!raf) { const e = calm() ? 1 : 0; ball.style.left = where(e) + '%'; dot.setAttribute('cx', px(e)); dot.setAttribute('cy', py(e)); }   // at rest, the ball waits at the start
     if (used) apply(false);
   }
 
@@ -53,7 +54,7 @@ export default function move() {
   $('curve-back').addEventListener('click', () => { used = false; session.curve = false; setCurve(HOUSE_CURVE); $('curve-use').textContent = 'Run the site on it'; $('curve-back').hidden = true; });
 
   /* one loop drives the ball, the dot on the graph, and the widths of the letters */
-  let t0 = 0, raf = 0, seen = false, moving = !calm(), last = 0; const n = word.word.length, HOLD = 380, GO = 1150;
+  let t0 = 0, seen = false, moving = !calm(), last = 0; const n = word.word.length, HOLD = 380, GO = 1150;
   const run = now => {
     raf = 0; if (!seen) return; const cyc = (now - t0) % ((GO + HOLD) * 2), back = cyc > GO + HOLD, t = clamp((back ? cyc - GO - HOLD : cyc) / GO), v = f(t), p = back ? 1 - v : v;
     ball.style.left = where(p) + '%'; dot.setAttribute('cx', px(t)); dot.setAttribute('cy', py(v));
@@ -63,6 +64,5 @@ export default function move() {
   };
   const wake = () => { if (!raf && seen) { t0 = performance.now(); raf = requestAnimationFrame(run); } };
   near($('motion'), v => { seen = v; if (v) wake(); }); on('motion', v => { moving = v && !calm(); if (moving) wake(); });
-  if (calm()) { ball.style.left = where(1) + '%'; }
   draw();
 }

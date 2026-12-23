@@ -131,13 +131,18 @@ export default function razor() {
   });
   addEventListener('resize', healAll);
 
-  /* tell people about it once, after they have had a look around */
-  $('nudge-x').addEventListener('click', () => { $('nudge').hidden = true; store.set('razor', 1); });
+  /* tell people about it once: when they pause over something worth cutting, never on top of a game they are about to play */
+  const nudge = $('nudge'), hide = () => { nudge.hidden = true; };
+  $('nudge-x').addEventListener('click', () => { hide(); store.set('razor', 1); });
   $('nudge-go').addEventListener('click', () => use(true));
   if (store.get('razor')) return;
-  let shown = false;
-  addEventListener('scroll', () => {
-    if (shown || on || scrollY < innerHeight * 1.15) return;
-    shown = true; $('nudge').hidden = false; setTimeout(() => { $('nudge').hidden = true; }, 9000);
-  }, { passive: true });
+  const spots = ['grid', 'services', 'journey'].map($).filter(Boolean), mid = () => innerHeight * .62;
+  const over = () => spots.some(s => { const r = s.getBoundingClientRect(); return r.top < mid() && r.bottom > innerHeight; });
+  let wait = 0, shown = false;
+  const look = () => {
+    clearTimeout(wait); if (on) return;
+    if (shown) { if (!nudge.hidden && !over()) hide(); return; }
+    wait = setTimeout(() => { if (shown || on || document.hidden || $('player').open || !over()) return; shown = true; nudge.hidden = false; setTimeout(hide, 9000); }, 700);
+  };
+  addEventListener('scroll', look, { passive: true });
 }

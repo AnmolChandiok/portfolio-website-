@@ -40,7 +40,7 @@ const LINES = [
 ];
 
 export default function cut({ play }) {
-  const el = $('cut'), btn = $('cut-btn'), mon = $('cut-mon'), shotEl = $('cut-shot'), lane = $('cut-beats'), count = $('cut-count'), scoreEl = $('cut-score'), tip = $('cut-tip');
+  const el = $('cut'), btn = $('cut-btn'), mon = $('cut-mon'), shotEl = $('cut-shot'), lane = $('cut-beats'), count = $('cut-count'), scoreEl = $('cut-score'), tip = $('cut-tip'), reel = $('cut-reel');
 
   /* the title is cut in two; the halves close up as the section scrolls into place */
   const A = new Word(el.querySelector('.half-a'), 'Cut'), B = new Word(el.querySelector('.half-b'), 'Cut'), word = el.querySelector('.cut-word');
@@ -57,9 +57,9 @@ export default function cut({ play }) {
   const show = i => { const k = ((i % views.length) + views.length) % views.length; if (k === cur) return; if (cur >= 0) views[cur].style.visibility = 'hidden'; views[cur = k].style.visibility = 'visible'; views.forEach((v, j) => v.classList.toggle('live', j === k)); };
   if (innerWidth > 860) setTimeout(() => sharpen(shotEl), 1200);
 
-  /* waiting: a slow slideshow, so the monitor is never dead */
-  let mode = 'idle', idle = 0, seen = true, moving = !calm(); near(mon, v => { seen = v; }); listen('motion', v => { moving = v && !calm(); });
-  show(0); setInterval(() => { if (mode === 'idle' && seen && moving && !document.hidden) show(++idle); }, 1150);
+  /* waiting: a slow slideshow, so the monitor is never dead. It opens on a title card, which needs no download */
+  let mode = 'idle', idle = 2, seen = true, moving = !calm(); near(mon, v => { seen = v; }); listen('motion', v => { moving = v && !calm(); });
+  show(idle); setInterval(() => { if (mode === 'idle' && seen && moving && !document.hidden) show(++idle); }, 1150);
 
   let level = 0, bpm = TEMPOS[0], t0 = 0, cuts = [], hits = [], last = -9, music = null, raf = 0, ctx = null, n = 0, wait = 0;
   const beat = () => 60 / bpm, total = () => BEATS * beat(), x = t => clamp(t / total()) * 100;
@@ -70,12 +70,12 @@ export default function cut({ play }) {
   function start() {
     if (mode !== 'idle' && mode !== 'done') return;
     ({ ctx } = audio()); const { out } = audio(); if (music) music.kill();
-    mode = 'count'; emit('hush', true); cuts = []; hits = new Array(BEATS).fill(null); n = 0; last = -9; bpm = TEMPOS[level]; scoreEl.innerHTML = ''; tip.hidden = true;
+    mode = 'count'; emit('hush', true); cuts = []; hits = new Array(BEATS).fill(null); n = 0; last = -9; bpm = TEMPOS[level]; scoreEl.innerHTML = ''; tip.hidden = reel.hidden = true;
     lane.innerHTML = ruler() + '<s></s>'; head = lane.lastChild; frameUp(); btn.textContent = 'Get ready'; btn.classList.add('live');
     const now = ctx.currentTime + .15; t0 = now + 4 * beat(); countIn(ctx, out, now, bpm); music = score(ctx, out, t0, bpm); show(0); run();
   }
   /* bring the monitor and the button on screen together */
-  function frameUp() { const r = el.querySelector('.cut-in').getBoundingClientRect(), room = innerHeight - 76, want = r.top + scrollY - Math.max(12, (room - r.height) / 2); if (r.top < 0 || r.bottom > room) glide(want, 600); }
+  function frameUp() { const box = el.querySelector('.cut-in'), r = (box.offsetHeight ? box : el).getBoundingClientRect(), room = innerHeight - 76, want = r.top + scrollY - Math.max(8, (room - r.height) / 2); if (r.top < 0 || r.bottom > room) glide(want, 600); }
   function press(e) {
     // judge the moment the key went down, not the moment the browser got round to telling us
     const lag = e && e.timeStamp ? clamp((performance.now() - e.timeStamp) / 1000, 0, .3) : 0;
@@ -104,17 +104,18 @@ export default function cut({ play }) {
 
   function finish() {
     const good = hits.filter(Boolean), g = good.length, avg = g ? Math.round(good.reduce((a, h) => a + h.off, 0) / g * 1000) : 0, best = Math.max(store.get('cut', 0), g); store.set('cut', best);
+    el.classList.toggle('scored', !!cuts.length);   // the result takes the place of the instructions
     if (!cuts.length) { mode = 'idle'; label(); emit('hush', false); scoreEl.innerHTML = '<p>No cuts at all. A bold director\'s choice. Press the button on every kick to change the shot.</p>'; return; }
     session.beat = { hits: g, of: BEATS, bpm }; const line = LINES.find(l => g >= l[0])[1];
     const timing = g > 2 ? (Math.abs(avg) < 12 ? ' Dead centre on average.' : ` On average ${Math.abs(avg)} milliseconds ${avg < 0 ? 'early' : 'late'}.`) : '';
     level = g >= 12 ? Math.min(level + 1, TEMPOS.length - 1) : g < 6 ? Math.max(0, level - 1) : level;
-    scoreEl.innerHTML = `<strong>${g} of ${BEATS} on the beat</strong><p>${line}${timing}${best > g ? ` Your best is ${best}.` : ''}</p><div class="act"><button class="btn quiet" type="button">Watch how I cut a reel</button></div>`;
-    scoreEl.querySelector('button').addEventListener('click', () => { const reels = D.videos.filter(v => v.ar < 1 && /reel|short/i.test(v.category)), list = reels.length ? reels : D.videos; if (music) music.kill(); cancelAnimationFrame(raf); mode = 'done'; btn.disabled = false; label(); emit('hush', false); play(list[0], null, list); });
+    scoreEl.innerHTML = `<strong>${g} of ${BEATS} on the beat</strong><p>${line}${timing}${best > g ? ` Your best is ${best}.` : ''}</p>`; reel.hidden = !D.videos.length;
     /* their edit, laid out as clips and played back in time */
     lane.innerHTML = ruler() + [{ t: 0, shot: 0 }, ...cuts].map((c, i, a) => { const e = i + 1 < a.length ? a[i + 1].t : total(), s = shots[c.shot % shots.length], w = x(e) - x(c.t); return w < .6 ? '' : `<b style="left:${x(c.t).toFixed(2)}%;width:calc(${w.toFixed(2)}% - 2px);${s.card ? `background:var(--${s.tint})` : ''}">${s.card ? '' : `<span class="frame" style="height:100%;--f:${s.f}">${strip(s.v, { eager: true })}</span>`}</b>`; }).join('') + '<s></s>'; head = lane.lastChild;
     const { ctx: c2, out } = audio(); btn.textContent = 'This is your edit'; btn.classList.remove('live', 'hit'); btn.disabled = true; mode = 'replay'; t0 = c2.currentTime + .35; music.kill(); music = score(c2, out, t0, bpm); show(0); run();
   }
 
+  reel.addEventListener('click', () => { const reels = D.videos.filter(v => v.ar < 1 && /reel|short/i.test(v.category)), list = reels.length ? reels : D.videos; if (music) music.kill(); cancelAnimationFrame(raf); mode = 'done'; btn.disabled = false; label(); emit('hush', false); play(list[0], null, list); });
   btn.addEventListener('pointerdown', e => { if (mode === 'cut') { e.preventDefault(); press(e); } });
   btn.addEventListener('click', e => { if ((mode === 'idle' || mode === 'done') && performance.now() > wait) start(); else if (mode === 'cut' && !e.detail) press(); });
   mon.addEventListener('pointerdown', e => { if (mode === 'cut') press(e); }); mon.addEventListener('click', () => { if (mode === 'idle' && performance.now() > wait) start(); });
