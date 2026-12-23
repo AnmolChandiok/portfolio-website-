@@ -86,12 +86,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .slot code{font-weight:600;font-family:inherit;background:var(--tone);padding:.15em .4em;border-radius:4px}
 
 /* compare: drag the orange line */
-.cmp{position:relative;border-radius:var(--r);overflow:hidden;background:var(--tone);user-select:none;touch-action:pan-y}
+.cmp{position:relative;border-radius:var(--r);overflow:hidden;overflow:clip;background:var(--tone);user-select:none;touch-action:pan-y}
 .cmp img{width:100%;height:auto}
 .cmp .top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
 .cmp .top img{width:100%;height:100%;object-fit:cover;object-position:top}
 .cmp .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--head);transform:translateX(-1px);pointer-events:none}
-.cmp .handle::after{content:"";position:absolute;top:0;left:50%;width:19px;height:17px;background:var(--head);transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0 50%)}
+.cmp .handle::after{content:"";position:sticky;top:0;display:block;margin-left:1px;width:19px;height:17px;background:var(--head);transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0 50%)}
 .cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 .cmp-cap{display:flex;justify-content:space-between;gap:16px;margin-top:14px}
 .cmp-cap span{color:var(--dim)}
@@ -103,7 +103,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .step .when{color:var(--dim)}
 .step h3{font-size:clamp(1.3rem,1.8vw,1.8rem);line-height:1.2}
 .step p{max-width:34em;margin-top:8px;color:var(--dim)}
-.step img{cursor:zoom-in;width:100%;height:auto;max-height:220px;object-fit:cover;object-position:top;border-radius:6px}
+.zoom{display:block;width:100%;cursor:zoom-in}
+.step img{width:100%;height:auto;max-height:220px;object-fit:cover;object-position:top;border-radius:6px}
 
 /* proof */
 .proof{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start;gap:clamp(48px,8vh,84px) clamp(28px,4vw,72px)}
@@ -137,7 +138,10 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:4
 footer .link{font-weight:400}
 
 /* a picture in full */
-.lb{position:fixed;inset:0;z-index:60;background:#0D0D0F;display:grid;place-items:center;padding:clamp(12px,4vw,48px);overflow:auto}
+.lb{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#0D0D0F;color:#fff;padding:clamp(12px,4vw,48px);overflow:auto;overscroll-behavior:contain}
+.lb[open]{display:grid;place-items:center}
+.lb figure{margin:0}
+html:has(.lb[open]){overflow:hidden}
 .lb img{max-width:100%;max-height:calc(100vh - 110px);width:auto;border-radius:6px}
 .lb figcaption{color:#fff;margin-top:14px;text-align:center}
 .lb button{position:fixed;top:12px;right:12px;width:48px;height:48px;color:#fff;font-size:1.8rem;line-height:1}
@@ -152,6 +156,7 @@ footer .link{font-weight:400}
   .viewport{height:70vh}
 }
 @media (max-width:700px){body{font-size:16px}.bar .wrap{height:60px}.hero{min-height:calc(100svh - 60px)}}
+@media (max-width:460px){#vp-tabs{display:none}}   /* the preview is already as narrow as a phone */
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -287,7 +292,7 @@ footer .link{font-weight:400}
       html += '<section class="blk wrap"><div class="blk-head"><h2>From brief to launch.</h2></div><ol class="steps">' +
         steps.map(function(p){
           return '<li class="step"><span class="when">' + esc(p.date) + '</span><div><h3>' + esc(p.title) + '</h3>' + (has(p.text) ? '<p>' + esc(p.text) + '</p>' : "") + '</div>' +
-            (has(p.image) ? '<img src="' + esc(file(p.image)) + '" alt="' + esc(p.title) + '" loading="lazy" data-zoom="' + esc(p.title) + '">' : '<span></span>') + '</li>';
+            (has(p.image) ? '<button class="zoom" type="button" aria-label="View ' + esc(p.title) + ' full size" data-zoom="' + esc(p.title) + '" data-src="' + esc(file(p.image)) + '"><img src="' + esc(file(p.image)) + '" alt="" loading="lazy"></button>' : '<span></span>') + '</li>';
         }).join("") + '</ol></section>';
     }
 
@@ -364,16 +369,13 @@ footer .link{font-weight:400}
     /* lightbox */
     app.addEventListener("click", function(e){
       var el = e.target.closest("[data-zoom]"); if (!el) return;
-      var src = el.dataset.src || el.getAttribute("src");
-      var lb = document.createElement("div");
-      lb.className = "lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true");
-      lb.innerHTML = '<figure style="margin:0"><img src="' + esc(src) + '" alt=""><figcaption>' + esc(el.dataset.zoom) + '</figcaption></figure><button type="button" aria-label="Close">×</button>';
-      function close(){ lb.remove(); document.removeEventListener("keydown", key); }
-      function key(ev){ if (ev.key === "Escape") close(); }
-      lb.addEventListener("click", function(ev){ if (ev.target === lb || ev.target.tagName === "BUTTON") close(); });
-      document.addEventListener("keydown", key);
+      var lb = document.createElement("dialog");   /* Escape, focus and the way back come with it */
+      lb.className = "lb"; lb.setAttribute("aria-label", el.dataset.zoom);
+      lb.innerHTML = '<figure><img src="' + esc(el.dataset.src) + '" alt=""><figcaption>' + esc(el.dataset.zoom) + '</figcaption></figure><button type="button" aria-label="Close">×</button>';
+      lb.addEventListener("click", function(ev){ if (ev.target === lb || ev.target.tagName === "BUTTON") lb.close(); });
+      lb.addEventListener("close", function(){ lb.remove(); });
       document.body.appendChild(lb);
-      lb.querySelector("button").focus();
+      lb.showModal();
     });
   }
 })();
