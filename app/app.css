@@ -189,13 +189,13 @@ html:not(.js) .reel-head,noscript>p{padding:0 var(--pad)}
 /* on a phone: the same strip, swiped */
 .reel:not(.pinned) .reel-head{padding:0 var(--pad)}
 .reel:not(.pinned) .low{margin-top:clamp(22px,4vh,44px)}
-.reel:not(.pinned) .films{position:relative;align-items:flex-start;gap:18px;margin-top:22px;padding:8px var(--pad) 74px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);scrollbar-width:none}
+.reel:not(.pinned) .films{position:relative;align-items:center;gap:18px;margin-top:22px;padding:8px var(--pad) 74px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);scrollbar-width:none}
 .reel:not(.pinned) .films::-webkit-scrollbar{display:none}
 .reel:not(.pinned) .film{--h:min(56vh,132vw,560px);width:min(calc(var(--h)*var(--ar)),calc(100vw - 2*var(--pad) - 24px));scroll-snap-align:center}
 .reel:not(.pinned) .film .frame{height:auto;aspect-ratio:var(--ar)}
 .reel:not(.pinned) .film-head{display:none}
 /* less motion asked for: nothing slides, the films simply stand in rows */
-.reel.wall .films{flex-wrap:wrap;gap:120px clamp(30px,3.6vw,68px);overflow:visible}
+.reel.wall .films{flex-wrap:wrap;align-items:flex-start;gap:120px clamp(30px,3.6vw,68px);overflow:visible}
 .reel.wall .film{--h:min(44vh,400px);opacity:1}
 .reel.wall .cap{right:0;white-space:normal;opacity:1}
 
