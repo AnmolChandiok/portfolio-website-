@@ -3,3 +3,4 @@ START-LOCALHOST.bat
 serve.ps1
 cloudflare-worker.js
 .claude/
+README.md
